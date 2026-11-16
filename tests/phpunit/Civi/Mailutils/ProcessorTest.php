@@ -13,6 +13,48 @@ use Civi\Api4\MailutilsMessage;
 class ProcessorTest extends BaseTest {
 
   /**
+   * Whether hook_civicrm_post should throw when a MailutilsMessage is created
+   *
+   * @var bool
+   */
+  private $failMessageProcessing = FALSE;
+
+  public function tearDown(): void {
+    $this->failMessageProcessing = FALSE;
+    parent::tearDown();
+  }
+
+  /**
+   * Simulate an error during mailutils processing
+   */
+  public function hook_civicrm_post($op, $objectName, $objectId, &$objectRef) {
+    if ($this->failMessageProcessing && $op == 'create' && $objectName == 'MailutilsMessage') {
+      throw new \RuntimeException('Simulated failure during mailutils processing');
+    }
+  }
+
+  /**
+   * Test that an exception during mailutils processing does not cause
+   * CRM_Utils_Mail_EmailProcessor to create a second (empty) activity
+   */
+  public function testProcessingFailureDoesNotDuplicateActivity() {
+    $this->failMessageProcessing = TRUE;
+    $this->processEmailFiles(['sample.txt']);
+
+    $activities = Activity::get(FALSE)
+      ->addSelect('id', 'details')
+      ->addWhere('subject', '=', self::FIXTURE_SUBJECT)
+      ->execute();
+
+    $this->assertEquals(1, $activities->count(), 'Should create exactly one activity if processing fails');
+    $this->assertStringContainsString(
+      'Message body',
+      $activities->first()['details'],
+      'Activity should be the original one, including the message body'
+    );
+  }
+
+  /**
    * Test that inbound messages are processed and stored
    */
   public function testInboundMessage() {

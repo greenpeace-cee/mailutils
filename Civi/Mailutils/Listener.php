@@ -56,8 +56,24 @@ class Listener {
         \Civi::log()->warning('Skipping inbound email without activity');
         return;
       }
-      $processor = new Processor($event->mail, $event->result['id'], $event->mailSettingId);
-      $processor->process();
+      try {
+        $processor = new Processor($event->mail, $event->result['id'], $event->mailSettingId);
+        $processor->process();
+      }
+      catch (\Throwable $e) {
+        // Do not let exceptions bubble up to CRM_Utils_Mail_EmailProcessor: it
+        // swallows them silently and retries Activity.create, which leaves us
+        // with a second, empty activity and no trace of the original error.
+        \Civi::log()->error(
+          "Error processing mailutils activity {$event->result['id']}: " . get_class($e) . ": {$e->getMessage()}",
+          [
+            'activity_id' => $event->result['id'],
+            'mail_setting_id' => $event->mailSettingId,
+            'message_id' => $event->mail->getHeader('message-id'),
+            'exception' => $e,
+          ]
+        );
+      }
     }
   }
 
