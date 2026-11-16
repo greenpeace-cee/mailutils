@@ -17,11 +17,18 @@ class ListenerTest extends BaseTest {
    * mailutils_default_location_type_id setting
    */
   public function testEmailLocationType() {
-    // ensure location_type_id 1 is the default
-    LocationType::update()
-      ->addWhere('id', '=', 1)
-      ->addValue('is_default', 1)
-      ->execute();
+    $defaultLocationTypeId = LocationType::get(FALSE)
+      ->addSelect('id')
+      ->addWhere('is_default', '=', TRUE)
+      ->execute()
+      ->single()['id'];
+    $otherLocationTypeId = LocationType::get(FALSE)
+      ->addSelect('id')
+      ->addWhere('is_default', '=', FALSE)
+      ->addWhere('is_active', '=', TRUE)
+      ->setLimit(1)
+      ->execute()
+      ->single()['id'];
 
     $this->assertEquals(
       0,
@@ -32,7 +39,7 @@ class ListenerTest extends BaseTest {
     $this->processEmailFiles(['sample.txt']);
     $this->assertEquals(
       1,
-      $this->countEmail('my@example.com', 1),
+      $this->countEmail('my@example.com', $defaultLocationTypeId),
       'new email should be created with default location_type_id when mailutils_default_location_type_id is not set'
     );
 
@@ -41,24 +48,24 @@ class ListenerTest extends BaseTest {
       ->execute();
 
     // set a default mailutils location type
-    \Civi::settings()->set('mailutils_default_location_type_id', '2');
+    \Civi::settings()->set('mailutils_default_location_type_id', (string) $otherLocationTypeId);
     $this->processEmailFiles(['sample.txt']);
     $this->assertEquals(
       1,
-      $this->countEmail('my@example.com', 2),
+      $this->countEmail('my@example.com', $otherLocationTypeId),
       'new email should be created with mailutils_default_location_type_id'
     );
 
-    // change location type to "Main"
+    // change location type back to the default
     Email::update()
       ->addWhere('email', '=', 'my@example.com')
-      ->addValue('location_type_id', 1)
+      ->addValue('location_type_id', $defaultLocationTypeId)
       ->execute();
 
     $this->processEmailFiles(['sample.txt']);
     $this->assertEquals(
       1,
-      $this->countEmail('my@example.com', 1),
+      $this->countEmail('my@example.com', $defaultLocationTypeId),
       'existing email should keep its location_type_id even if mailutils_default_location_type_id is set'
     );
   }
