@@ -70,7 +70,9 @@ class Processor {
           ['contact.case_id', '=', 'id']
         )
         ->addWhere('case_type_id:name', '=', $advancedConfig['case_type'])
+        ->addWhere('is_deleted', '=', FALSE)
         ->addWhere('contact.contact_id', 'IN', $contactIds)
+        ->addWhere('contact.contact_id.is_deleted', '=', FALSE)
         ->execute();
 
       // If there is not exactly one matching case, the activity needs to be assigned manually

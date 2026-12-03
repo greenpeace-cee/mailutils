@@ -100,13 +100,32 @@ class SupportCase {
     return '(no subject)';
   }
 
+  /**
+   * Get the most recent case an email in this thread was filed on
+   *
+   * Trashed cases and cases where all clients are trashed are ignored, so
+   * replies to such threads start a new case.
+   *
+   * @param int $threadId
+   *
+   * @return int|null
+   */
   private static function getSupportCaseForThread($threadId) {
     return \CRM_Core_DAO::singleValueQuery(
       "SELECT   case_activity.case_id AS case_id
         FROM     civicrm_mailutils_message message
         JOIN     civicrm_activity activity ON activity.id = message.activity_id
         JOIN     civicrm_case_activity case_activity ON case_activity.activity_id = activity.id
+        JOIN     civicrm_case ON civicrm_case.id = case_activity.case_id
         WHERE    message.mailutils_thread_id = %1
+          AND    civicrm_case.is_deleted = 0
+          AND    EXISTS (
+                   SELECT 1
+                   FROM   civicrm_case_contact case_contact
+                   JOIN   civicrm_contact contact ON contact.id = case_contact.contact_id
+                   WHERE  case_contact.case_id = civicrm_case.id
+                     AND  contact.is_deleted = 0
+                 )
         ORDER BY activity.activity_date_time DESC
         LIMIT 1",
     [1 => [$threadId, 'Integer']]);

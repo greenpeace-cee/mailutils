@@ -190,4 +190,62 @@ class VIPCaseTest extends CaseTestBase {
     $this->assertEquals([$this->vipContact['id']], $activity['target_contact_id']);
   }
 
+  public function trashedEntityProvider() {
+    return [['CiviCase'], ['Contact']];
+  }
+
+  /**
+   * @dataProvider trashedEntityProvider
+   */
+  public function testIgnoreTrashedCaseOrClient($trashedEntity) {
+    $message_id = bin2hex(random_bytes(8));
+
+    $case = Api4\CiviCase::create(FALSE)
+      ->addValue('case_type_id.name', 'vip')
+      ->addValue('contact_id', [$this->vipContact['id']])
+      ->addValue('status_id:name', 'Open')
+      ->execute()
+      ->first();
+
+    if ($trashedEntity == 'CiviCase') {
+      Api4\CiviCase::update(FALSE)
+        ->addWhere('id', '=', $case['id'])
+        ->addValue('is_deleted', TRUE)
+        ->execute();
+    }
+    else {
+      Api4\Contact::delete(FALSE)
+        ->addWhere('id', '=', $this->vipContact['id'])
+        ->execute();
+    }
+
+    $vip_email = $this->vipContact['email'];
+
+    self::renderEmail(
+      self::fixturePath('/maildir_template/email_tmpl.txt'),
+      self::fixturePath('/maildir_vip/email.txt'),
+      [
+        '<message_id>' => "<$message_id>",
+        '<recipient>'  => 'vip@example.com',
+        '<cc>'         => '',
+        '<date>'       => date('D, j M Y H:i:s O'),
+        '<subject>'    => mb_encode_mimeheader("Test VIP message about <$vip_email>", 'UTF-8', 'Q'),
+      ]
+    );
+
+    civicrm_api3('Job', 'fetch_activities');
+
+    $case_activity_count = Api4\CaseActivity::get(FALSE)
+      ->addJoin(
+        'MailutilsMessage AS message',
+        'INNER',
+        ['message.activity_id', '=', 'activity_id']
+      )
+      ->addWhere('message.message_id', '=', $message_id)
+      ->execute()
+      ->count();
+
+    $this->assertEquals(0, $case_activity_count);
+  }
+
 }
