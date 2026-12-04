@@ -37,6 +37,7 @@ class Message {
       'in_reply_to' => $inReplyTo,
       'headers' => $headers,
       'from_email' => $this->mail->from->email ?? NULL,
+      'mail_setting_id' => $this->mailSettings['id'],
     ]);
 
     $message = MailutilsMessage::create(TRUE)
