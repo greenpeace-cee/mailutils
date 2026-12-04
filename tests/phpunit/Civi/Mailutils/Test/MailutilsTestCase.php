@@ -40,8 +40,9 @@ abstract class MailutilsTestCase extends TestCase implements HeadlessInterface, 
 
   public function setUpHeadless() {
     return Test::headless()
-      // installMe() does not install requirements from info.xml
-      ->install(['civi_case', 'at.greenpeace.casetools'])
+      // install() does not resolve requirements from info.xml:
+      // casetools is required by mailutils, ckeditor4 by supportcase
+      ->install(['civi_case', 'at.greenpeace.casetools', 'ckeditor4'])
       ->installMe(__DIR__)
       ->install(self::getAvailableOptionalExtensions())
       ->apply();
