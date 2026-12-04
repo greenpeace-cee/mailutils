@@ -222,15 +222,15 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
     }
 
     if (!empty($message['mailutils_message_parties'])) {
-      $isFromEmailsExist = false;
-      $isToEmailsExist = false;
+      $isFromEmailsExist = FALSE;
+      $isToEmailsExist = FALSE;
 
       foreach ($message['mailutils_message_parties'] as $email) {
         if ($email['party_type_id:name'] === 'to') {
-          $isToEmailsExist = true;
+          $isToEmailsExist = TRUE;
         }
         if ($email['party_type_id:name'] === 'from') {
-          $isFromEmailsExist = true;
+          $isFromEmailsExist = TRUE;
         }
       }
 
@@ -241,9 +241,10 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
       if (!$isToEmailsExist) {
         throw new \CRM_Core_Exception('"To email" is required field.', 3008);
       }
-    } else {
-      throw new \CRM_Core_Exception('Cannot find "To" and "From" emails.', 3006);
     }
+else {
+      throw new \CRM_Core_Exception('Cannot find "To" and "From" emails.', 3006);
+}
   }
 
 }

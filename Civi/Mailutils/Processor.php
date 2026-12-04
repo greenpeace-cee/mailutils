@@ -41,7 +41,9 @@ class Processor {
       $caseId = $case->process();
     }
 
-    if (empty($this->mailSettings['advanced_config'])) return;
+    if (empty($this->mailSettings['advanced_config'])) {
+      return;
+    }
 
     // --- Process advanced configuration ------------------------------------------------------- //
 
@@ -105,10 +107,11 @@ class Processor {
         'async' => TRUE,
       ]);
       \Civi::log()->debug("Executed mailutils post-processor SQL Task $taskId: " . json_encode($result));
-    } catch (\CRM_Core_Exception $ex) {
+    }
+catch (\CRM_Core_Exception $ex) {
       $errMsg = $ex->getMessage();
       \Civi::log()->error("Error executing post-processor SQL Task $taskId: $errMsg");
-    }
+}
   }
 
   private static function extractEmailAddresses($string) {

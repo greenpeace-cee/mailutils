@@ -65,7 +65,7 @@ function mailutils_civicrm_permission(&$permissions) {
 }
 
 /**
- * Implements hook_coreResourceList
+ * Implements hook_civicrm_coreResourceList().
  *
  * @link https://docs.civicrm.org/dev/en/latest/hooks/hook_civicrm_coreResourceList
  */
@@ -80,51 +80,60 @@ function mailutils_civicrm_coreResourceList(&$list, $region) {
  */
 function mailutils_civicrm_buildForm($form_name, &$form) {
   switch ($form_name) {
-    case 'CRM_Activity_Form_Activity': {
+    case 'CRM_Activity_Form_Activity':
       $activity_id = $form->get('values')['activity_id'] ?? NULL;
       // no details element when adding, deleting or restoring activities
-      if (empty($activity_id) || !$form->elementExists('details')) return;
+      if (empty($activity_id) || !$form->elementExists('details')) {
+        return;
+      }
       $email_display = CRM_Mailutils_Utils_MessageRenderer::render($activity_id);
 
-      if (is_null($email_display)) return;
+      if (is_null($email_display)) {
+        return;
+      }
 
       $form->getElement('details')->setValue($email_display);
 
       break;
-    }
 
-    case 'CRM_Activity_Form_ActivityView': {
+    case 'CRM_Activity_Form_ActivityView':
       $activity_template_data = $form->getTemplateVars('values');
       $activity_id = $activity_template_data['id'];
       $email_display = CRM_Mailutils_Utils_MessageRenderer::render($activity_id);
 
-      if (is_null($email_display)) return;
+      if (is_null($email_display)) {
+        return;
+      }
 
       $activity_template_data['details'] = $email_display;
       $form->assign('values', $activity_template_data);
 
       break;
-    }
 
-    case 'CRM_Case_Form_Activity': {
+    case 'CRM_Case_Form_Activity':
       $activity_id = $form->get('values')['activity_id'] ?? NULL;
       // no details element when adding, deleting or restoring activities
-      if (empty($activity_id) || !$form->elementExists('details')) return;
+      if (empty($activity_id) || !$form->elementExists('details')) {
+        return;
+      }
       $email_display = CRM_Mailutils_Utils_MessageRenderer::render($activity_id);
 
-      if (is_null($email_display)) return;
+      if (is_null($email_display)) {
+        return;
+      }
 
       $form->getElement('details')->setValue($email_display);
 
       break;
-    }
 
-    case 'CRM_Case_Form_ActivityView': {
+    case 'CRM_Case_Form_ActivityView':
       $activity_template_data = $form->getTemplateVars('report');
       $activity_id = $form->getTemplateVars('activityID');
       $email_display = CRM_Mailutils_Utils_MessageRenderer::render($activity_id);
 
-      if (is_null($email_display)) return;
+      if (is_null($email_display)) {
+        return;
+      }
 
       foreach ($activity_template_data['fields'] as $index => $field) {
         if ($field['name'] === 'Details') {
@@ -137,19 +146,19 @@ function mailutils_civicrm_buildForm($form_name, &$form) {
       $form->assign('report', $activity_template_data);
 
       break;
-    }
 
-    case 'CRM_Fastactivity_Form_View': {
+    case 'CRM_Fastactivity_Form_View':
       $activity_template_data = $form->getTemplateVars('activity');
       $activity_id = $activity_template_data['activityId'];
       $email_display = CRM_Mailutils_Utils_MessageRenderer::render($activity_id);
 
-      if (is_null($email_display)) return;
+      if (is_null($email_display)) {
+        return;
+      }
 
       $activity_template_data['details'] = $email_display;
       $form->assign('activity', $activity_template_data);
 
       break;
-    }
   }
 }

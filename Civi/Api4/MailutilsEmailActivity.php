@@ -110,4 +110,5 @@ class MailutilsEmailActivity extends Generic\AbstractEntity {
       'get' => ['access CiviCRM'],
     ];
   }
+
 }

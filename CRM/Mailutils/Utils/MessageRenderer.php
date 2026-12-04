@@ -11,7 +11,9 @@ class CRM_Mailutils_Utils_MessageRenderer {
       ->execute()
       ->first();
 
-    if (is_null($email)) return NULL;
+    if (is_null($email)) {
+      return NULL;
+    }
 
     $smarty = CRM_Core_Smarty::singleton();
 

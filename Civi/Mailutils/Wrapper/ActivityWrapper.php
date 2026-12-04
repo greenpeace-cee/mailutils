@@ -29,26 +29,26 @@ class ActivityWrapper implements API_Wrapper {
    */
   private function isActivityHasInboundEmailType($apiRequest) {
     if (empty($apiRequest['params']['activity_type_id'])) {
-      return false;
+      return FALSE;
     }
 
     $activityType = 'Inbound Email';
     $currentActivityType = (string) $apiRequest['params']['activity_type_id'];
 
     if ($currentActivityType === $activityType) {
-      return true;
+      return TRUE;
     }
 
     $inboundEmailId = (string) CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_type_id', $activityType);
     if (empty($inboundEmailId)) {
-      return false;
+      return FALSE;
     }
 
     if ($currentActivityType === $inboundEmailId) {
-      return true;
+      return TRUE;
     }
 
-    return false;
+    return FALSE;
   }
 
   /**

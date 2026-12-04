@@ -9,7 +9,9 @@ use ezcMailParser;
 abstract class EmailImapBase {
 
   /**
-   * The connection instances
+   * Instances per mail account
+   *
+   * @var \Civi\Mailutils\Utils\EmailImap[]
    */
   protected static $instances = [];
 
@@ -109,8 +111,8 @@ abstract class EmailImapBase {
    * @return array
    */
   public function getCountEmailsAndSizeFromCurrentFolder() {
-    $countEmails = null;
-    $sizeEmails = null;
+    $countEmails = NULL;
+    $sizeEmails = NULL;
     $this->transport->status($countEmails, $sizeEmails);
 
     return [
@@ -140,7 +142,7 @@ abstract class EmailImapBase {
    * @return int
    */
   protected function findEmailIdByMessageId($messageId) {
-    $rawEmails = $this->transport->searchMailbox( 'HEADER Message-ID "' . $messageId . '"' );
+    $rawEmails = $this->transport->searchMailbox('HEADER Message-ID "' . $messageId . '"');
     $emailIds = $rawEmails->getMessageNumbers();
 
     if (empty($emailIds) || !is_array($emailIds)) {
