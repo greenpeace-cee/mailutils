@@ -167,16 +167,16 @@ class InstallTest extends MailutilsTestCase {
       $this->assertEquals([['access mailutils'], 'and'], $item['access_arguments']);
     }
 
-    $menu = \CRM_Core_BAO_Navigation::buildNavigationTree();
-    \CRM_Utils_Hook::navigationMenu($menu);
-    $flat = [];
-    array_walk_recursive($menu, function ($value, $key) use (&$flat) {
-      if ($key === 'url' || $key === 'name') {
-        $flat[] = $value;
-      }
-    });
-    $this->assertContains('Mailutils_Templates', $flat);
-    $this->assertContains('civicrm/mailutils/template', $flat);
+    $navigation = Api4\Navigation::get(FALSE)
+      ->addSelect('name', 'url', 'permission', 'parent_id.name')
+      ->addWhere('name', 'IN', ['Mailutils', 'Mailutils_Templates'])
+      ->addWhere('domain_id', '=', 'current_domain')
+      ->execute()
+      ->indexBy('name');
+    $this->assertEquals('Mailings', $navigation['Mailutils']['parent_id.name']);
+    $this->assertEquals('Mailutils', $navigation['Mailutils_Templates']['parent_id.name']);
+    $this->assertEquals('civicrm/mailutils/template', $navigation['Mailutils_Templates']['url']);
+    $this->assertEquals(['access mailutils'], $navigation['Mailutils_Templates']['permission']);
   }
 
   /**

@@ -65,25 +65,6 @@ function mailutils_civicrm_permission(&$permissions) {
   ];
 }
 
-function mailutils_civicrm_navigationMenu(&$menu) {
-  _mailutils_civix_insert_navigation_menu($menu, 'Mailings', array(
-    'label' => E::ts('Mailutils'),
-    'name' => 'Mailutils',
-    'permission' => 'access mailutils',
-    'operator' => 'OR',
-    'separator' => 2,
-  ));
-  _mailutils_civix_insert_navigation_menu($menu, 'Mailings/Mailutils', array(
-    'label' => E::ts('Templates'),
-    'name' => 'Mailutils_Templates',
-    'url' => 'civicrm/mailutils/template',
-    'permission' => 'access mailutils',
-    'operator' => 'OR',
-    'separator' => 0,
-  ));
-  _mailutils_civix_navigationMenu($menu);
-}
-
 /**
  * Implements hook_coreResourceList
  *
