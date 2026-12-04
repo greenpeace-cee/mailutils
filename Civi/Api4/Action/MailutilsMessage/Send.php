@@ -66,7 +66,8 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
     }
 
     if (!empty($message['in_reply_to'])) {
-      $mail->setHeader('In-Reply-To', $message['in_reply_to'], $charset);
+      // message IDs are stored without angle brackets
+      $mail->setHeader('In-Reply-To', '<' . $message['in_reply_to'] . '>', $charset);
     }
     $headers = json_decode($message['headers'], TRUE);
     foreach ($headers as $name => $value) {

@@ -117,7 +117,7 @@ class SendTest extends MailutilsTestCase {
     // the headers that were sent
     $headers = json_decode($message['headers'], TRUE);
     $this->assertEquals('<' . $draft['message_id'] . '>', $headers['Message-Id']);
-    $this->assertEquals('original@mailutils.test', $headers['In-Reply-To']);
+    $this->assertEquals('<original@mailutils.test>', $headers['In-Reply-To']);
     $this->assertEquals('<original@mailutils.test>', $headers['References']);
     $this->assertStringContainsString('Support Agent', iconv_mime_decode($headers['From'], 0, 'UTF-8'));
     $this->assertStringContainsString('<agent@example.com>', $headers['From']);
