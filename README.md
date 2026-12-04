@@ -77,7 +77,7 @@ cv api4 MailutilsSetting.create +v mail_setting_id=1 +v support_case_category_id
   for donor support and press requests.
 * `from_email_address_id`: ID of the site email address (sender name and address) used when
   sending emails from this inbox. Site email addresses are managed via
-  Administer > Communications > FROM Email Addresses.
+  Administer > Communications > Site From Email Addresses.
 * `smtp_server`, `smtp_username` and `smtp_password`: This SMTP server will be used to send emails.
   TLS support is currently required for all connections (not StartTLS).
 * `mailutils_template_id`: ID of the default template that should be used when composing emails

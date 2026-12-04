@@ -91,14 +91,14 @@ class ImapTest extends MailutilsTestCase {
 
   public static function failureProvider(): array {
     return [
-      'copy fails' => ['copy', 'INBOX', 'fail', 'Error while copying message {message_id} to INBOX.Archive'],
-      'delete fails' => ['delete', 'INBOX', 'fail', 'Error while deleting message {message_id}'],
-      'unknown folder' => ['delete', 'INBOX.Missing', NULL, "The folder doesn't exist"],
-      'message not found' => ['delete', 'INBOX', 'missing', 'Cannot found any email by message id:{message_id}'],
-      'duplicate message' => ['delete', 'INBOX', 'duplicate', 'Found more than one email with the same message id.'],
+      'copy fails' => ['copy', 'INBOX', 'fail', 'Error while copying message {message_id} to INBOX.Archive', FALSE],
+      'delete fails' => ['delete', 'INBOX', 'fail', 'Error while deleting message {message_id}', TRUE],
+      'unknown folder' => ['delete', 'INBOX.Missing', NULL, "The folder doesn't exist", FALSE],
+      'message not found' => ['delete', 'INBOX', 'missing', 'Cannot found any email by message id:{message_id}', FALSE],
+      'duplicate message' => ['delete', 'INBOX', 'duplicate', 'Found more than one email with the same message id.', FALSE],
       // only delete if the fetched message has the expected Message-ID, even
       // if the IMAP search returned it
-      'double check' => ['delete', 'INBOX', 'mentioned', 'Double check is failed!'],
+      'double check' => ['delete', 'INBOX', 'mentioned', 'Double check is failed!', FALSE],
     ];
   }
 
@@ -108,7 +108,7 @@ class ImapTest extends MailutilsTestCase {
    *
    * @dataProvider failureProvider
    */
-  public function testFailure(string $action, string $folder, ?string $mailbox, string $expectedError): void {
+  public function testFailure(string $action, string $folder, ?string $mailbox, string $expectedError, bool $expectDeleteCall): void {
     switch ($mailbox) {
       case 'fail':
         $this->transport->failOperations = TRUE;
@@ -137,9 +137,7 @@ class ImapTest extends MailutilsTestCase {
     $errors = array_map(fn($error) => $error->getMessage(), $result->getErrors());
     $this->assertCount(1, $errors);
     $this->assertStringContainsString(str_replace('{message_id}', $this->message['message_id'], $expectedError), $errors[0]);
-    if ($action === 'delete' && $mailbox !== 'fail') {
-      $this->assertNotContains('delete', array_column($this->transport->calls, 0));
-    }
+    $this->assertEquals($expectDeleteCall, in_array('delete', array_column($this->transport->calls, 0)));
   }
 
   /**

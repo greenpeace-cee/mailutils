@@ -12,7 +12,7 @@ use Civi\Mailutils\SubjectNormalizer;
 /**
  * Send a message
  *
- * @method $this setMessaegId(int $cid) Set MailutilsMessage ID  (required)
+ * @method $this setMessageId(int $cid) Set MailutilsMessage ID  (required)
  * @method int getMessageId() Get MailutilsMessage ID
  */
 class Send extends \Civi\Api4\Generic\AbstractAction {
@@ -33,6 +33,9 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
    */
   public function _run(Result $result) {
     $message = $this->getMessage();
+    if (!$message) {
+      throw new \CRM_Core_Exception("MailutilsMessage {$this->messageId} not found, or it has no mailutils settings");
+    }
     $this->validateMessage($message);
 
     $options = new \ezcMailComposerOptions();
@@ -71,7 +74,7 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
       // message IDs are stored without angle brackets
       $mail->setHeader('In-Reply-To', '<' . $message['in_reply_to'] . '>', $charset);
     }
-    $headers = json_decode($message['headers'], TRUE);
+    $headers = json_decode($message['headers'], TRUE) ?? [];
     foreach ($headers as $name => $value) {
       $mail->setHeader($name, $value, $charset);
     }
@@ -242,9 +245,9 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
         throw new \CRM_Core_Exception('"To email" is required field.', 3008);
       }
     }
-else {
+    else {
       throw new \CRM_Core_Exception('Cannot find "To" and "From" emails.', 3006);
-}
+    }
   }
 
 }

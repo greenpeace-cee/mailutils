@@ -108,10 +108,10 @@ class Processor {
       ]);
       \Civi::log()->debug("Executed mailutils post-processor SQL Task $taskId: " . json_encode($result));
     }
-catch (\CRM_Core_Exception $ex) {
+    catch (\CRM_Core_Exception $ex) {
       $errMsg = $ex->getMessage();
       \Civi::log()->error("Error executing post-processor SQL Task $taskId: $errMsg");
-}
+    }
   }
 
   private static function extractEmailAddresses($string) {

@@ -33,7 +33,7 @@ class SupportCase {
     $case_id = $this->getSupportCaseForThread($activity['message']['mailutils_thread_id']);
     if (empty($case_id)) {
       // this is a new thread, create a case
-      $categoryField = \CRM_Core_BAO_CustomField::getCustomFieldID('category', \CRM_Supportcase_Install_Entity_CustomGroup::CASE_DETAILS, TRUE);
+      $categoryField = \CRM_Core_BAO_CustomField::getShortNameFromLongName(\CRM_Supportcase_Install_Entity_CustomGroup::CASE_DETAILS . '.category');
 
       $case = civicrm_api3('Case', 'create', [
         'contact_id'   => $activity['contact']['contact_id'],

@@ -98,11 +98,14 @@ class EmailDisplayTest extends MailutilsTestCase {
   }
 
   /**
-   * FormWrapper does not expose form elements
+   * FormWrapper does not expose the form object
    */
+  private function getWrappedForm(FormWrapper $wrapper): \CRM_Core_Form {
+    return \Closure::bind(fn() => $this->form, $wrapper, FormWrapper::class)();
+  }
+
   private function getDetailsElementValue(FormWrapper $wrapper) {
-    $form = \Closure::bind(fn() => $this->form, $wrapper, FormWrapper::class)();
-    return $form->getElement('details')->getValue();
+    return $this->getWrappedForm($wrapper)->getElement('details')->getValue();
   }
 
   public function testActivityViewForm(): void {
@@ -146,8 +149,7 @@ class EmailDisplayTest extends MailutilsTestCase {
       [$urlParameters['caseid'], $urlParameters['cid']] = $this->fileOnCase($message['activity_id']);
     }
     $form = $this->getTestForm($formClass, [], $urlParameters)->processForm(FormWrapper::BUILT);
-    $wrapped = \Closure::bind(fn() => $this->form, $form, FormWrapper::class)();
-    $this->assertFalse($wrapped->elementExists('details'));
+    $this->assertFalse($this->getWrappedForm($form)->elementExists('details'));
   }
 
   /**

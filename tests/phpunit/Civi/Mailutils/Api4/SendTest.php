@@ -164,6 +164,11 @@ class SendTest extends MailutilsTestCase {
     $this->send($draft['id']);
   }
 
+  public function testUnknownMessage(): void {
+    $this->expectExceptionMessage('MailutilsMessage 999999 not found');
+    $this->send(999999);
+  }
+
   public function testOnlyDraftsCanBeSent(): void {
     $draft = $this->createDraft([], NULL, 'Completed');
     $this->expectException(\CRM_Core_Exception::class);
