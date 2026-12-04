@@ -101,8 +101,8 @@ function mailutils_civicrm_coreResourceList(&$list, $region) {
 function mailutils_civicrm_buildForm($form_name, &$form) {
   switch ($form_name) {
     case 'CRM_Activity_Form_Activity': {
-      $form_values = $form->get('values');
-      $activity_id = $form_values['activity_id'];
+      $activity_id = $form->get('values')['activity_id'] ?? NULL;
+      if (empty($activity_id)) return;
       $email_display = CRM_Mailutils_Utils_MessageRenderer::render($activity_id);
 
       if (is_null($email_display)) return;
@@ -126,8 +126,8 @@ function mailutils_civicrm_buildForm($form_name, &$form) {
     }
 
     case 'CRM_Case_Form_Activity': {
-      $form_values = $form->get('values');
-      $activity_id = $form_values['activity_id'];
+      $activity_id = $form->get('values')['activity_id'] ?? NULL;
+      if (empty($activity_id)) return;
       $email_display = CRM_Mailutils_Utils_MessageRenderer::render($activity_id);
 
       if (is_null($email_display)) return;

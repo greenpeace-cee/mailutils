@@ -14,7 +14,7 @@ class CRM_Mailutils_BAO_MailutilsThread extends CRM_Mailutils_DAO_MailutilsThrea
    */
   public static function resolveThreadByMessage(array $params) {
     $subject_normalized = CRM_Utils_Type::escape(
-      $params['subject_normalized'],
+      $params['subject_normalized'] ?? '',
       'String'
     );
     // the goal is to build a query in the form of:

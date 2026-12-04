@@ -89,7 +89,7 @@ class Message {
       ->execute()
       ->first();
     if (empty($activityContact['contact_id'])) {
-      throw new \Exception("Unable to determine party contact ID: partyType={$partyType}, activityId={$activityId}, email={$email}");
+      throw new \Exception("Unable to determine party contact ID: partyType={$partyType}, activityId={$this->activityId}, email={$email}");
     }
     return $activityContact['contact_id'];
   }

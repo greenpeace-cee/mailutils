@@ -179,7 +179,10 @@ abstract class EmailImapBase {
     }
   }
 
-  protected function __clone() {}
-  protected function __wakeup(){}
+  private function __clone() {}
+
+  public function __wakeup() {
+    throw new \Exception('Cannot unserialize ' . static::class);
+  }
 
 }
