@@ -42,11 +42,8 @@ class ThreadTest extends MailutilsTestCase {
       'reply with other subject' => [['agent@example.com', 'Something else', TRUE, []], FALSE, FALSE],
       // auto-replies (e.g. out of office) often change the subject
       'auto-reply with other subject' => [['agent@example.com', 'Out of office', TRUE, ['Auto-Submitted' => 'auto-replied']], FALSE, TRUE],
-      'same sender and subject' => [['customer@example.org', 'Fwd: Question', FALSE, []], FALSE, TRUE],
-      'same sender and subject, within 30 days' => [['customer@example.org', 'Question', FALSE, ['Date' => 'Thu, 17 Jan 2019 10:01:07 +0100']], FALSE, TRUE],
-      'same sender and subject, after 30 days' => [['customer@example.org', 'Question', FALSE, ['Date' => 'Sat, 19 Jan 2019 10:01:07 +0100']], FALSE, FALSE],
-      'same sender and subject, after 30 days, processed first' => [['customer@example.org', 'Question', FALSE, ['Date' => 'Sat, 19 Jan 2019 10:01:07 +0100']], TRUE, FALSE],
-      'other sender, same subject' => [['someone.else@example.org', 'Question', FALSE, []], FALSE, FALSE],
+      // without threading headers, sender and subject are not enough
+      'same sender and subject' => [['customer@example.org', 'Fwd: Question', FALSE, []], FALSE, FALSE],
     ];
   }
 
@@ -76,46 +73,6 @@ class ThreadTest extends MailutilsTestCase {
     if ($isReply) {
       $this->assertEquals($original->getMessageId(), $this->getMessage($secondEmail->getMessageId())['in_reply_to']);
     }
-  }
-
-  /**
-   * When several threads match by sender and subject, the one with the most
-   * recent message wins
-   */
-  public function testSameSenderMostRecentThread(): void {
-    $email = fn(string $date) => EmailBuilder::create()->from('customer@example.org')->subject('Question')->date($date);
-    $older = $this->receive($email('Sun, 25 Nov 2018 10:00:00 +0100'))['mailutils_thread_id'];
-    $newer = $this->receive($email('Fri, 28 Dec 2018 10:00:00 +0100'))['mailutils_thread_id'];
-    $this->assertNotEquals($older, $newer, 'Messages 33 days apart start separate threads');
-    $this->assertEquals($newer, $this->receive($email('Thu, 20 Dec 2018 10:00:00 +0100'))['mailutils_thread_id']);
-  }
-
-  /**
-   * The same email can arrive in several mailboxes (e.g. To and Cc); each
-   * copy belongs to its own mailbox's thread
-   */
-  public function testSameSenderOtherMailbox(): void {
-    $other = $this->createMailbox();
-    $this->mailbox->deliver(EmailBuilder::create()->from('customer@example.org')->subject('Question')->messageId('copy-a@mailutils.test'));
-    Mailbox::fetchAll();
-    $other->deliver(EmailBuilder::create()->from('customer@example.org')->subject('Question')->messageId('copy-b@mailutils.test'));
-    Mailbox::fetchAll();
-    $this->assertNotEquals(
-      $this->getMessage('copy-a@mailutils.test')['mailutils_thread_id'],
-      $this->getMessage('copy-b@mailutils.test')['mailutils_thread_id']
-    );
-  }
-
-  /**
-   * Messages without subject are never threaded by sender
-   */
-  public function testSameSenderWithoutSubject(): void {
-    $first = EmailBuilder::create()->from('customer@example.org')->subject('Re:');
-    $second = EmailBuilder::create()->from('customer@example.org')->header('Subject', NULL);
-    $this->assertNotEquals(
-      $this->receive($first)['mailutils_thread_id'],
-      $this->receive($second)['mailutils_thread_id']
-    );
   }
 
   /**

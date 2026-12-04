@@ -7,7 +7,6 @@ use Civi\Api4\ActivityContact;
 use Civi\Api4\MailutilsMessage;
 use Civi\Api4\MailutilsMessageParty;
 use Civi\Mailutils\MessageParser;
-use Civi\Mailutils\SubjectNormalizer;
 use Civi\Mailutils\Utils\StringHelper;
 
 class Message {
@@ -24,28 +23,18 @@ class Message {
 
   public function process() {
     $body = MessageParser::getBody($this->mail);
-    $messageId = $this->stripBrackets($this->mail->getHeader('message-id'));
-    $inReplyTo = $this->stripBrackets($this->mail->getHeader('in-reply-to'));
-    $headers = json_encode($this->mail->headers->getCaseSensitiveArray());
-
-    // resolve the thread here rather than in MailutilsMessage.create, as
-    // parties (and thus the sender) are only stored after the message
-    $threadId = \CRM_Mailutils_BAO_MailutilsThread::resolveThreadByMessage([
-      'activity_id' => $this->activityId,
-      'subject_normalized' => SubjectNormalizer::normalize((string) $this->mail->subject),
-      'message_id' => $messageId,
-      'in_reply_to' => $inReplyTo,
-      'headers' => $headers,
-      'from_email' => $this->mail->from->email ?? NULL,
-      'mail_setting_id' => $this->mailSettings['id'],
-    ]);
 
     $message = MailutilsMessage::create(TRUE)
       ->addValue('activity_id', $this->activityId)
-      ->addValue('mailutils_thread_id', $threadId)
-      ->addValue('message_id', $messageId)
-      ->addValue('in_reply_to', $inReplyTo)
-      ->addValue('headers', $headers)
+      ->addValue('message_id', $this->stripBrackets(
+        $this->mail->getHeader('message-id')
+      ))
+      ->addValue('in_reply_to', $this->stripBrackets(
+        $this->mail->getHeader('in-reply-to')
+      ))
+      ->addValue('headers', json_encode(
+        $this->mail->headers->getCaseSensitiveArray()
+      ))
       ->addValue('body', json_encode($body))
       ->addValue('subject', $this->mail->subject)
       ->addValue('mail_setting_id', $this->mailSettings['id'])
