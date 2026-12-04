@@ -11,7 +11,7 @@ use Civi\Mailutils\Test\MailutilsTestCase;
  * Test creation of support cases for inbound mail (support_case_category_id)
  *
  * Covers the integration with supportcase (case type, category custom field)
- * and casetools (Activity.fileoncase, Case.create with track_status_change).
+ * and casetools (Case.create with track_status_change).
  *
  * @group headless
  */

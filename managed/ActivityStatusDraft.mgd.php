@@ -1,8 +1,8 @@
 <?php
 
 // Activity status of messages that have not been sent yet
-// (see MailutilsMessage.send). supportcase used to create this status;
-// "match" adopts an existing one.
+// (see MailutilsMessage.send). supportcase creates the same status; "match"
+// adopts an existing one.
 return [
   [
     'name' => 'OptionValue_activity_status_Draft',

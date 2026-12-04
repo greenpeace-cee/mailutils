@@ -62,14 +62,12 @@ class MailutilsEmailActivity extends Generic\AbstractEntity {
       $query = Activity::get($check_permissions)
         ->addSelect('id', 'activity_date_time', 'message.id', 'message.subject', 'message.body')
         ->addJoin('MailutilsMessage AS message', 'INNER', ['message.activity_id', '=', 'id']);
-      // narrow down the query; BasicGetAction applies all filters to the result
+      // narrow down the query; BasicGetAction applies all filters, sorting
+      // and limits to the result
       foreach ($action->getWhere() as $filter) {
         if ($filter[0] === 'id') {
           $query->addWhere('id', $filter[1], $filter[2]);
         }
-      }
-      if ($action->getLimit()) {
-        $query->setLimit($action->getLimit());
       }
       $activities = (array) $query->execute();
       if (!$activities) {
