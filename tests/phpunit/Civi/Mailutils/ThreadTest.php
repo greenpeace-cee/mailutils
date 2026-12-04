@@ -42,9 +42,10 @@ class ThreadTest extends MailutilsTestCase {
       'reply with other subject' => [['agent@example.com', 'Something else', TRUE, []], FALSE, FALSE],
       // auto-replies (e.g. out of office) often change the subject
       'auto-reply with other subject' => [['agent@example.com', 'Out of office', TRUE, ['Auto-Submitted' => 'auto-replied']], FALSE, TRUE],
-      // current behaviour: the "same sender + same subject" strategy needs a
-      // from_email param that no caller passes, so it never applies
-      'same sender and subject' => [['customer@example.org', 'Fwd: Question', FALSE, []], FALSE, FALSE],
+      'same sender and subject' => [['customer@example.org', 'Fwd: Question', FALSE, []], FALSE, TRUE],
+      'same sender and subject, within 30 days' => [['customer@example.org', 'Question', FALSE, ['Date' => 'Thu, 17 Jan 2019 10:01:07 +0100']], FALSE, TRUE],
+      'same sender and subject, after 30 days' => [['customer@example.org', 'Question', FALSE, ['Date' => 'Sat, 19 Jan 2019 10:01:07 +0100']], FALSE, FALSE],
+      'same sender and subject, more than 30 days earlier' => [['customer@example.org', 'Question', FALSE, ['Date' => 'Mon, 19 Nov 2018 09:01:07 +0100']], TRUE, FALSE],
       'other sender, same subject' => [['someone.else@example.org', 'Question', FALSE, []], FALSE, FALSE],
     ];
   }
@@ -75,6 +76,18 @@ class ThreadTest extends MailutilsTestCase {
     if ($isReply) {
       $this->assertEquals($original->getMessageId(), $this->getMessage($secondEmail->getMessageId())['in_reply_to']);
     }
+  }
+
+  /**
+   * Messages without subject are never threaded by sender
+   */
+  public function testSameSenderWithoutSubject(): void {
+    $first = EmailBuilder::create()->from('customer@example.org')->subject('Re:');
+    $second = EmailBuilder::create()->from('customer@example.org')->header('Subject', NULL);
+    $this->assertNotEquals(
+      $this->receive($first)['mailutils_thread_id'],
+      $this->receive($second)['mailutils_thread_id']
+    );
   }
 
   /**
