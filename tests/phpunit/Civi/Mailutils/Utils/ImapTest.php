@@ -11,14 +11,15 @@ use Civi\Mailutils\Test\MailutilsTestCase;
  * Test IMAP message operations (MailutilsMessage.copyMessage and
  * MailutilsMessage.deletePermanently, API4 and API3)
  *
- * Uses a fake IMAP transport injected into EmailImap. Contract tests make
- * sure core's mail store and ezcMail still provide what EmailImap relies on.
+ * Uses a fake IMAP transport, provided via hook_civicrm_alterMailStore.
+ * Contract tests make sure core's mail store and ezcMail still provide what
+ * EmailImap relies on.
  *
  * @group headless
  */
 class ImapTest extends MailutilsTestCase {
 
-  private FakeImapTransport $transport;
+  private ?FakeImapTransport $transport = NULL;
 
   private array $message;
 
@@ -37,7 +38,6 @@ class ImapTest extends MailutilsTestCase {
       'INBOX' => [1 => $other, 2 => $this->rawEmail],
       'INBOX.Archive' => [],
     ]);
-    $this->injectTransport($this->message['mail_setting_id'], $this->transport);
   }
 
   public function tearDown(): void {
@@ -48,18 +48,20 @@ class ImapTest extends MailutilsTestCase {
   }
 
   /**
-   * Register an EmailImap instance using the given transport, bypassing the
-   * IMAP connection established in the (private) constructor
+   * Make core's mail store factory return a store using the fake transport
    */
-  private function injectTransport(int $mailSettingId, FakeImapTransport $transport): void {
-    $imap = (new \ReflectionClass(EmailImap::class))->newInstanceWithoutConstructor();
-    \Closure::bind(function () use ($transport) {
-      $this->connection = (object) ['_transport' => $transport];
-      $this->availableFolders = $transport->listMailboxes();
-    }, $imap, EmailImapBase::class)();
-    \Closure::bind(static function () use ($mailSettingId, $imap) {
-      static::$instances[$mailSettingId] = $imap;
-    }, NULL, EmailImapBase::class)();
+  public function hook_civicrm_alterMailStore(&$mailSettings) {
+    if (!$this->transport || $mailSettings['id'] != $this->message['mail_setting_id']) {
+      return;
+    }
+    $transport = $this->transport;
+    $mailSettings['factory'] = fn() => new class($transport) extends \CRM_Mailing_MailStore {
+
+      public function __construct($transport) {
+        $this->_transport = $transport;
+      }
+
+    };
   }
 
   public function testCopyMessage(): void {
@@ -170,11 +172,11 @@ class ImapTest extends MailutilsTestCase {
   }
 
   /**
-   * Contract with core: EmailImap uses the mail store's public $_transport
+   * Contract with core: EmailImap reads the transport from the mail store's
+   * (protected) $_transport property
    */
-  public function testCoreMailStoreExposesTransport(): void {
-    $property = new \ReflectionProperty(\CRM_Mailing_MailStore::class, '_transport');
-    $this->assertTrue($property->isPublic());
+  public function testCoreMailStoreHasTransport(): void {
+    $this->assertTrue(property_exists(\CRM_Mailing_MailStore::class, '_transport'));
     $this->assertTrue(method_exists(\CRM_Mailing_MailStore::class, 'getStore'));
     $this->assertTrue(is_subclass_of(\CRM_Mailing_MailStore_Imap::class, \CRM_Mailing_MailStore::class));
   }
