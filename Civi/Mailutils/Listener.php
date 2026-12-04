@@ -24,10 +24,7 @@ class Listener {
    * @param \Civi\Core\Event\PreEvent $event
    */
   public static function pre(PreEvent $event) {
-    if ($event->action == 'create' && $event->entity == 'Activity') {
-
-    }
-    else if ($event->action == 'create' && $event->entity == 'Email') {
+    if ($event->action == 'create' && $event->entity == 'Email') {
       if (empty($event->params['email'])) {
         return;
       }
