@@ -7,6 +7,7 @@ use Civi\Api4\ActivityContact;
 use Civi\Api4\CaseActivity;
 use Civi\Api4\MailutilsMessage;
 use Civi\Api4\MailutilsMessageParty;
+use Civi\Mailutils\Utils\StringHelper;
 
 class SupportCase {
 
@@ -67,7 +68,7 @@ class SupportCase {
    * Case subject only allows 128 characters, cut off with ellipsis if length is
    * exceeded
    *
-   * @param $subject
+   * @param string|null $subject
    *
    * @return string
    */
@@ -75,30 +76,7 @@ class SupportCase {
     if (empty($subject)) {
       return '(no subject)';
     }
-
-    $encodedLength = mb_strlen(str_replace(['<', '>'], ['&lt;', '&gt;'], $subject));
-    if ($encodedLength <= 128) {
-      return $subject;
-    }
-
-    // we can't use a naive mb_substr implementation because of encoding madness
-    // since we also don't want to cut in the middle of an HTML entity, we'll need
-    // to loop from 127 to 0 and see how many non-encoded characters we need to
-    // remove in order to reach a length of 128 when encoded
-    for ($i = 127; $i >= 0; $i--) {
-      $subject = mb_substr($subject, 0, $i);
-      // we need to replicate CRM_Utils_API_HTMLInputCoder's behaviour
-      // by replacing <> with the corresponding HTML entity as it will affect
-      // the final string length when persisting to DB
-      $encodedLength = mb_strlen(str_replace(['<', '>'], ['&lt;', '&gt;'], $subject));
-      if ($encodedLength <= 127) {
-        // the encoded subject string is now below the DB size limit, append
-        // ellipsis and return
-        return $subject . '…';
-      }
-    }
-    // this should never happen™
-    return '(no subject)';
+    return StringHelper::smartCutString($subject, 128);
   }
 
   /**
