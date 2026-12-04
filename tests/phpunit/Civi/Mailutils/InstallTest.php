@@ -146,13 +146,11 @@ class InstallTest extends MailutilsTestCase {
       ->execute()
       ->indexBy('name');
     $this->assertEqualsCanonicalizing(['mailutils_case_assignment_email_blacklist', 'mailutils_default_location_type_id'], array_keys($settings->getArrayCopy()));
-    // the setting is read via API4, which decodes the default
+    $this->assertSame([], \Civi::settings()->get('mailutils_case_assignment_email_blacklist'));
     $this->assertSame([], Api4\Setting::get(FALSE)
       ->addSelect('mailutils_case_assignment_email_blacklist')
       ->execute()
       ->first()['value']);
-    // current behaviour: the declared default is the JSON string '[]' rather than an array
-    $this->assertSame('[]', \Civi::settings()->get('mailutils_case_assignment_email_blacklist'));
     $this->assertNull(\Civi::settings()->get('mailutils_default_location_type_id'));
   }
 

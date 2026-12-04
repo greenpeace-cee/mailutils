@@ -17,7 +17,7 @@ return [
     'type'        => 'String',
     'serialize'   => CRM_Core_DAO::SERIALIZE_JSON,
     'html_type'   => 'select',
-    'default'     => '[]',
+    'default'     => [],
     'add'         => '1.0',
     'title'       => ts('Case assignment email address blacklist'),
     'is_domain'   => 1,
