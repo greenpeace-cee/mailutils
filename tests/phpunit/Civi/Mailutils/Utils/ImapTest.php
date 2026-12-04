@@ -9,7 +9,7 @@ use Civi\Mailutils\Test\MailutilsTestCase;
 
 /**
  * Test IMAP message operations (MailutilsMessage.copyMessage and
- * MailutilsMessage.deletePermanently, API4 and API3)
+ * MailutilsMessage.deletePermanently)
  *
  * Uses a fake IMAP transport, provided via hook_civicrm_alterMailStore.
  * Contract tests make sure core's mail store and ezcMail still provide what
@@ -80,15 +80,6 @@ class ImapTest extends MailutilsTestCase {
     $this->assertContains(['copyMessages', 2, 'INBOX.Archive'], $this->transport->calls);
   }
 
-  public function testCopyMessageApi3(): void {
-    civicrm_api3('MailutilsMessage', 'copy_message', [
-      'id' => $this->message['id'],
-      'source_folder' => 'INBOX',
-      'destination_folder' => 'INBOX.Archive',
-    ]);
-    $this->assertEquals([$this->rawEmail], $this->transport->folders['INBOX.Archive']);
-  }
-
   public function testCopyMessageFailure(): void {
     $this->transport->failOperations = TRUE;
     $this->expectExceptionMessage("Error while copying message {$this->message['message_id']} to INBOX.Archive");
@@ -106,14 +97,6 @@ class ImapTest extends MailutilsTestCase {
       ->execute();
     $this->assertContains(['delete', 2], $this->transport->calls);
     $this->assertEquals(['expunge'], end($this->transport->calls));
-  }
-
-  public function testDeletePermanentlyApi3(): void {
-    civicrm_api3('MailutilsMessage', 'delete_permanently', [
-      'id' => $this->message['id'],
-      'folder' => 'INBOX',
-    ]);
-    $this->assertContains(['delete', 2], $this->transport->calls);
   }
 
   public function testDeletePermanentlyFailure(): void {
