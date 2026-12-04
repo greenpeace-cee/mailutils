@@ -105,6 +105,14 @@ class InstallTest extends MailutilsTestCase {
         ->column('value', 'name'))
     );
     $this->assertEquals(
+      'Draft email',
+      Api4\OptionValue::get(FALSE)
+        ->addWhere('option_group_id:name', '=', 'activity_status')
+        ->addWhere('name', '=', 'Draft')
+        ->execute()
+        ->single()['label']
+    );
+    $this->assertEquals(
       ['headers_and_footers' => 1],
       array_map('intval', Api4\OptionValue::get(FALSE)
         ->addWhere('option_group_id:name', '=', 'mailutils_template_category')

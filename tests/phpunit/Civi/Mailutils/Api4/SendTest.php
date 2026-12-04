@@ -15,9 +15,6 @@ use Civi\Mailutils\Test\MailutilsTestCase;
  * CRM_Utils_Mail_Incoming::formatMailPart. Sending is simulated
  * (CIVICRM_MAIL_LOG).
  *
- * Send only accepts activities with status "Draft", which is created by
- * supportcase, so these tests require supportcase.
- *
  * @group headless
  */
 class SendTest extends MailutilsTestCase {
@@ -28,7 +25,6 @@ class SendTest extends MailutilsTestCase {
 
   public function setUp(): void {
     parent::setUp();
-    $this->requireExtension('supportcase');
     $this->mailbox = $this->createMailbox();
     $this->contactIds = [
       'agent@example.com' => $this->createContact('agent@example.com'),
