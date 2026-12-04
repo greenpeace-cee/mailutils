@@ -16,7 +16,7 @@ class Listener {
    *
    * @var array
    */
-  static $newEmails = [];
+  private static $newEmails = [];
 
   /**
    * Process certain pre events
@@ -95,7 +95,7 @@ class Listener {
   public static function apiWrappers(GenericHookEvent $event) {
 
     $params = $event->getHookValues();
-    if (!empty($params['1']) && !empty($params['1']['entity']) && !empty($params['1']['action']) && !empty($params['1']['wrappers']) ) {
+    if (!empty($params['1']) && !empty($params['1']['entity']) && !empty($params['1']['action']) && !empty($params['1']['wrappers'])) {
       if ($params['1']['entity'] === 'Activity' && $params['1']['action'] === 'create') {
         $event->wrappers[] = new ActivityWrapper();
       }

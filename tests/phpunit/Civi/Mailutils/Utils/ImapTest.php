@@ -54,14 +54,14 @@ class ImapTest extends MailutilsTestCase {
     if (!$this->transport || $mailSettings['id'] != $this->message['mail_setting_id']) {
       return;
     }
-    $transport = $this->transport;
-    $mailSettings['factory'] = fn() => new class($transport) extends \CRM_Mailing_MailStore {
+    $store = new class($this->transport) extends \CRM_Mailing_MailStore {
 
       public function __construct($transport) {
         $this->_transport = $transport;
       }
 
     };
+    $mailSettings['factory'] = fn() => $store;
   }
 
   public function testCopyMessage(): void {
