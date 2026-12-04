@@ -15,9 +15,10 @@ class Processor {
   public function __construct(\ezcMail $mail, int $activityId, int $mailSettingId) {
     $this->mail = $mail;
     $this->activityId = $activityId;
-    $this->mailSettings = civicrm_api3('MailSettings', 'getsingle', [
-      'id' => $mailSettingId,
-    ]);
+    $this->mailSettings = Api4\MailSettings::get(FALSE)
+      ->addWhere('id', '=', $mailSettingId)
+      ->execute()
+      ->single();
 
     $mailutilsSettings = Api4\MailutilsSetting::get(FALSE)
       ->addWhere('mail_setting_id', '=', $mailSettingId)
