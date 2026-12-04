@@ -62,9 +62,9 @@ class EmailDisplayTest extends MailutilsTestCase {
 
     $this->assertEquals($message['activity_id'], $email['id']);
     $this->assertEquals('Sender <script>alert(1)</script> <sender@example.org>', $email['from']);
-    $this->assertEquals('First Recipient <first@example.com>', $email['to'], 'Current behaviour: only the first To recipient is returned');
-    $this->assertEquals(['Cc One <cc.one@example.org>', ' <cc.two@example.org>'], $email['cc']);
-    $this->assertEquals([' <hidden@example.com>'], $email['bcc']);
+    $this->assertEquals('First Recipient <first@example.com>, second@example.com', $email['to']);
+    $this->assertEquals(['Cc One <cc.one@example.org>', 'cc.two@example.org'], $email['cc']);
+    $this->assertEquals(['hidden@example.com'], $email['bcc']);
     $this->assertEquals('Re: Display <test> & more', $email['subject']);
     $this->assertEquals($message['activity_id.activity_date_time'], $email['date']);
     $this->assertEquals("Line one\nLine two <script>alert(2)</script>", trim($email['body']));

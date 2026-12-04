@@ -60,96 +60,48 @@ class MailutilsEmailActivity extends Generic\AbstractEntity {
   public static function get($check_permissions = TRUE) {
     return (new Generic\BasicGetAction(__CLASS__, __FUNCTION__, function($action) use ($check_permissions) {
       $query = Activity::get($check_permissions)
-        ->addSelect(
-          'activity_date_time',
-          'message.subject',
-          'message.body',
-          'from.name',
-          'from.email',
-          'to.name',
-          'to.email',
-          'GROUP_CONCAT(cc.email) AS cc_emails',
-          'GROUP_CONCAT(cc.name) AS cc_names',
-          'GROUP_CONCAT(bcc.email) AS bcc_emails',
-          'GROUP_CONCAT(bcc.name) AS bcc_names'
-        )
-        ->addJoin(
-          'MailutilsMessage AS message',
-          'INNER',
-          ['message.activity_id', '=', 'id']
-        )
-        ->addJoin('MailutilsMessageParty AS from',
-          'LEFT',
-          ['from.mailutils_message_id', '=', 'message.id'],
-          ['from.party_type_id:name', '=', "'from'"]
-        )
-        ->addJoin('MailutilsMessageParty AS to',
-          'LEFT',
-          ['to.mailutils_message_id', '=', 'message.id'],
-          ['to.party_type_id:name', '=', "'to'"]
-        )
-        ->addJoin('MailutilsMessageParty AS cc',
-          'LEFT',
-          ['cc.mailutils_message_id', '=', 'message.id'],
-          ['cc.party_type_id:name', '=', "'cc'"]
-        )
-        ->addJoin('MailutilsMessageParty AS bcc',
-          'LEFT',
-          ['bcc.mailutils_message_id', '=', 'message.id'],
-          ['bcc.party_type_id:name', '=', "'bcc'"]
-        )
-        ->addGroupBy('id');
-
-      $action_params = $action->getParams();
-
-      if (isset($action_params['where'])) {
-        foreach ($action_params['where'] as $filter) {
-          if ($filter[0] === 'id') {
-            $query->addWhere('id', $filter[1], $filter[2]);
-            break;
-          }
+        ->addSelect('id', 'activity_date_time', 'message.id', 'message.subject', 'message.body')
+        ->addJoin('MailutilsMessage AS message', 'INNER', ['message.activity_id', '=', 'id']);
+      // narrow down the query; BasicGetAction applies all filters to the result
+      foreach ($action->getWhere() as $filter) {
+        if ($filter[0] === 'id') {
+          $query->addWhere('id', $filter[1], $filter[2]);
         }
       }
-
-      if (isset($action_params['limit'])) {
-        $query->setLimit($action_params['limit']);
+      if ($action->getLimit()) {
+        $query->setLimit($action->getLimit());
       }
-
       $activities = (array) $query->execute();
-
-      foreach ($activities as &$activity) {
-        $from_name = $activity['from.name'];
-        $from_email = $activity['from.email'];
-        $activity['from'] = "$from_name <$from_email>";
-
-        $to_name = $activity['to.name'];
-        $to_email = $activity['to.email'];
-        $activity['to'] = "$to_name <$to_email>";
-
-        $activity['cc'] = [];
-
-        if (!empty($activity['cc_emails'])) {
-          foreach ($activity['cc_emails'] as $i => $cc_email) {
-            $cc_name = $activity['cc_names'][$i];
-            $activity['cc'][] = "$cc_name <$cc_email>";
-          }
-        }
-
-        $activity['bcc'] = [];
-
-        if (!empty($activity['bcc_emails'])) {
-          foreach ($activity['bcc_emails'] as $i => $bcc_email) {
-            $bcc_name = $activity['bcc_names'][$i];
-            $activity['bcc'][] = "$bcc_name <$bcc_email>";
-          }
-        }
-
-        $activity['subject'] = $activity['message.subject'];
-        $activity['date'] = $activity['activity_date_time'];
-        $activity['body'] = json_decode($activity['message.body'], TRUE)[0]['text'];
+      if (!$activities) {
+        return [];
       }
 
-      return $activities;
+      $parties = MailutilsMessageParty::get(FALSE)
+        ->addSelect('mailutils_message_id', 'party_type_id:name', 'name', 'email')
+        ->addWhere('mailutils_message_id', 'IN', array_column($activities, 'message.id'))
+        ->addOrderBy('id')
+        ->execute();
+      $addresses = [];
+      foreach ($parties as $party) {
+        $address = empty($party['name']) ? $party['email'] : "{$party['name']} <{$party['email']}>";
+        $addresses[$party['mailutils_message_id']][$party['party_type_id:name']][] = $address;
+      }
+
+      $emails = [];
+      foreach ($activities as $activity) {
+        $messageAddresses = $addresses[$activity['message.id']] ?? [];
+        $emails[] = [
+          'id' => $activity['id'],
+          'from' => implode(', ', $messageAddresses['from'] ?? []),
+          'to' => implode(', ', $messageAddresses['to'] ?? []),
+          'cc' => $messageAddresses['cc'] ?? [],
+          'bcc' => $messageAddresses['bcc'] ?? [],
+          'subject' => $activity['message.subject'],
+          'date' => $activity['activity_date_time'],
+          'body' => json_decode($activity['message.body'], TRUE)[0]['text'] ?? '',
+        ];
+      }
+      return $emails;
     }))->setCheckPermissions($check_permissions);
   }
 
