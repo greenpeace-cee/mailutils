@@ -47,21 +47,22 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
     $mail->messageId = '<' . $message['message_id'] . '>';
 
     foreach ($message['mailutils_message_parties'] as $messageParty) {
+      $address = new \ezcMailAddress($messageParty['email'], $messageParty['name'] ?? '', $charset);
       switch ($messageParty['party_type_id:name']) {
         case 'from':
-          $mail->from = new \ezcMailAddress($messageParty['email'], $messageParty['name'], $charset);
+          $mail->from = $address;
           break;
 
         case 'to':
-          $mail->addTo(new \ezcMailAddress($messageParty['email'], $messageParty['name'], $charset));
+          $mail->addTo($address);
           break;
 
         case 'cc':
-          $mail->addCc(new \ezcMailAddress($messageParty['email'], $messageParty['name'], $charset));
+          $mail->addCc($address);
           break;
 
         case 'bcc':
-          $mail->addBcc(new \ezcMailAddress($messageParty['email'], $messageParty['name'], $charset));
+          $mail->addBcc($address);
           break;
       }
     }
