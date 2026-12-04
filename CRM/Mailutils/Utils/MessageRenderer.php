@@ -22,7 +22,7 @@ class CRM_Mailutils_Utils_MessageRenderer {
       'to'      => htmlentities($email['to']),
       'cc'      => htmlentities(implode(', ', $email['cc'])),
       'bcc'     => htmlentities(implode(', ', $email['bcc'])),
-      'subject' => htmlentities($email['subject']),
+      'subject' => htmlentities($email['subject'] ?? ''),
       'date'    => htmlentities($email['date']),
       'body'    => nl2br(trim($email['body'])),
     ]);

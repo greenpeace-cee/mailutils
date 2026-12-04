@@ -83,6 +83,9 @@ class CaseTypeAssignmentTest extends MailutilsTestCase {
     return [
       'party' => [fn(EmailBuilder $email) => $email->cc(self::CONTACT_EMAIL)],
       'address in subject' => [fn(EmailBuilder $email) => $email->subject('Message about <' . self::CONTACT_EMAIL . '>')],
+      'no subject' => [fn(EmailBuilder $email) => $email->cc(self::CONTACT_EMAIL)->header('Subject', NULL)],
+      // core files the activity on the case itself
+      'case referenced in subject' => [fn(EmailBuilder $email, int $caseId) => $email->cc(self::CONTACT_EMAIL)->subject("Re: Question [case #{$caseId}]")],
     ];
   }
 
@@ -94,7 +97,7 @@ class CaseTypeAssignmentTest extends MailutilsTestCase {
    */
   public function testLinkEmailToCase(callable $referToContact): void {
     $caseId = $this->createCase();
-    [$caseIds, $targets] = $this->receive($referToContact($this->email()));
+    [$caseIds, $targets] = $this->receive($referToContact($this->email(), $caseId));
     $this->assertEquals([$caseId], $caseIds);
     $this->assertEquals([$this->contactId], $targets);
   }

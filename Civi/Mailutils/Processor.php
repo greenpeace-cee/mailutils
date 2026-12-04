@@ -116,7 +116,7 @@ catch (\CRM_Core_Exception $ex) {
 
   private static function extractEmailAddresses($string) {
     $matches = [];
-    preg_match_all('/[a-z0-9_\-\.]+@[a-z0-9_\-\.]+\.[a-z0-9]+/', strtolower($string), $matches);
+    preg_match_all('/[a-z0-9_\-\.]+@[a-z0-9_\-\.]+\.[a-z0-9]+/', strtolower($string ?? ''), $matches);
 
     return $matches[0];
   }

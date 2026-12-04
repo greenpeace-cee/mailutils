@@ -70,6 +70,11 @@ class EmailDisplayTest extends MailutilsTestCase {
     $this->assertEquals("Line one\nLine two <script>alert(2)</script>", trim($email['body']));
   }
 
+  public function testRendererWithoutSubject(): void {
+    $html = $this->render($this->receiveEmail(EmailBuilder::create()->header('Subject', NULL)));
+    $this->assertStringContainsString('class="emailActivityDetails"', $html);
+  }
+
   public function testEmailActivityApiIgnoresOtherActivities(): void {
     $activityId = Api4\Activity::create(FALSE)
       ->addValue('activity_type_id:name', 'Meeting')
