@@ -37,17 +37,6 @@ git clone https://github.com/greenpeace-cee/mailutils.git
 cv en mailutils
 ```
 
-## Core Patch
-
-CiviCRM versions before 5.76 require the core patch located in `GP-9999.patch`
-to be applied. Depending on your CMS and path layout, some variation of this
-should work:
-
-```bash
-cd <site-root>/sites/all/modules/civicrm
-patch -p1 < ../../../default/files/civicrm/ext/mailutils/GP-9999.patch
-```
-
 ## Configuration
 
 Mailutils expands the "Mail Accounts" feature in CiviCRM. To get started, first
