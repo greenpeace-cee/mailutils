@@ -114,17 +114,23 @@ class SendTest extends MailutilsTestCase {
     $this->assertEquals('Completed', $message['activity_id.status_id:name']);
     $this->assertStringContainsString('Hello', $message['activity_id.details']);
 
-    // Current behaviour: headers are stored *before* sending, and ezcMail only
-    // generates From/To/Message-Id/... while sending, so only explicitly set
-    // headers are stored
-    $this->assertEquals(
-      ['In-Reply-To' => 'original@mailutils.test', 'References' => '<original@mailutils.test>'],
-      json_decode($message['headers'], TRUE)
-    );
+    // the headers that were sent
+    $headers = json_decode($message['headers'], TRUE);
+    $this->assertEquals('<' . $draft['message_id'] . '>', $headers['Message-Id']);
+    $this->assertEquals('original@mailutils.test', $headers['In-Reply-To']);
+    $this->assertEquals('<original@mailutils.test>', $headers['References']);
+    $this->assertStringContainsString('Support Agent', iconv_mime_decode($headers['From'], 0, 'UTF-8'));
+    $this->assertStringContainsString('<agent@example.com>', $headers['From']);
+    $this->assertStringContainsString('customer@example.org', $headers['To']);
+    $this->assertStringContainsString('customer@example.org', $headers['Cc']);
+    $this->assertArrayNotHasKey('Bcc', $headers);
+    $this->assertEquals('Re: Your question', iconv_mime_decode($headers['Subject'], 0, 'UTF-8'));
+    $this->assertNotEmpty($headers['Date']);
 
     // body is replaced by the text parts that were sent (without attachments)
     $body = json_decode($message['body'], TRUE);
     $this->assertCount(2, $body);
+    $this->assertEquals(['text/plain', 'text/html'], array_map(fn($part) => strtok($part['headers']['Content-Type'], ';'), $body));
     $texts = implode("\n", array_column($body, 'text'));
     $this->assertStringContainsString('Hello customer', $texts);
     $this->assertStringContainsString('<p>Hello <b>customer</b></p>', $texts);
@@ -134,9 +140,6 @@ class SendTest extends MailutilsTestCase {
     return [
       'empty subject' => [['subject' => ''], NULL, 3003],
       'subject only prefix' => [['subject' => 'Re: '], NULL, 3003],
-      // 3004 (no body) is unreachable via the API: body is NOT NULL and the DAO
-      // ignores updates to ''. An empty structured body is rejected as 3005,
-      // so Send's fallback to activity details is unreachable as well.
       'empty body' => [['body' => '[]'], NULL, 3005],
       'body without html' => [['body' => json_encode(['text' => 'Only text'])], NULL, 3005],
       'no parties' => [[], [], 3006],

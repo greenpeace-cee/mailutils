@@ -74,15 +74,8 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
     }
 
     $body = json_decode($message['body'], TRUE);
-    if (empty($body)) {
-      $body = [
-        'html' => $message['activity_details'],
-        'text' => $message['activity_details'],
-      ];
-    }
-
     $mail->htmlText = $body['html'];
-    $mail->plainText = $body['text'];
+    $mail->plainText = $body['text'] ?? '';
 
     $attachments = civicrm_api3('Attachment', 'get', [
       'return' => ['name', 'path'],
@@ -105,21 +98,15 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
       $message['mailutils_setting.smtp_port'],
       $options
     );
-    $body = MessageParser::getBody($mail);
-    $headers = $mail->headers->getCaseSensitiveArray();
-    $send = TRUE;
     if (defined('CIVICRM_MAIL_LOG') && !defined('CIVICRM_MAIL_LOG_AND_SEND')) {
-      $send = FALSE;
-
+      // generate the message like the transport would when sending
+      $mail->generate();
       \Civi::log()->debug(
         'Simulating sending of MailutilsMessage ID=' . $message['id'],
-        ['headers' => $headers, 'body' => $body]
+        ['headers' => $mail->headers->getCaseSensitiveArray(), 'body' => MessageParser::getBody($mail)]
       );
-      if (defined('CIVICRM_MAIL_LOG_AND_SEND')) {
-        $send = TRUE;
-      }
     }
-    if ($send) {
+    else {
       try {
         $transport->send($mail);
       }
@@ -128,8 +115,9 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
         throw $e;
       }
     }
-    // refresh body after sending; mailPart headers are only set after sending
+    // headers of the message and its parts are only generated when sending
     $body = MessageParser::getBody($mail);
+    $headers = $mail->headers->getCaseSensitiveArray();
     MailutilsMessage::update(FALSE)
       ->addWhere('id', '=', $message['id'])
       ->addValue('body', json_encode($body))
@@ -189,13 +177,9 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
       throw new \API_Exception('Subject is required field.', 3003);
     }
 
-    if (empty($message['body'])) {
-      throw new \API_Exception('Email body is required field.', 3004);
-    } else {
-      $body = json_decode($message['body'], TRUE);
-      if (empty($body['html'])) {
-        throw new \API_Exception('Cannot read email body', 3005);
-      }
+    $body = json_decode($message['body'], TRUE);
+    if (empty($body['html'])) {
+      throw new \API_Exception('Cannot read email body', 3005);
     }
 
     if (!empty($message['mailutils_message_parties'])) {
