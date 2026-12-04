@@ -3,6 +3,7 @@
 namespace Civi\Api4\Action\MailutilsMessage;
 
 use Civi\Api4\Activity;
+use Civi\Api4\EntityFile;
 use Civi\Api4\Generic\Result;
 use Civi\Api4\MailutilsMessage;
 use Civi\Mailutils\MessageParser;
@@ -78,15 +79,7 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
     $mail->htmlText = $body['html'];
     $mail->plainText = $body['text'] ?? '';
 
-    $attachments = civicrm_api3('Attachment', 'get', [
-      'return' => ['name', 'path'],
-      'entity_table' => 'civicrm_activity',
-      'entity_id' => $message['activity_id'],
-    ]);
-
-    foreach ($attachments['values'] as $attachment) {
-      $mail->addFileAttachment($attachment['path']);
-    }
+    $attachments = $this->addAttachments($mail, $message['activity_id']);
 
     $mail->build();
 
@@ -104,7 +97,11 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
       $mail->generate();
       \Civi::log()->debug(
         'Simulating sending of MailutilsMessage ID=' . $message['id'],
-        ['headers' => $mail->headers->getCaseSensitiveArray(), 'body' => MessageParser::getBody($mail)]
+        [
+          'headers' => $mail->headers->getCaseSensitiveArray(),
+          'body' => MessageParser::getBody($mail),
+          'attachments' => $attachments,
+        ]
       );
     }
     else {
@@ -134,6 +131,41 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
       ->execute();
 
     $result[] = ['message_status' => 'sent'];
+  }
+
+  /**
+   * Attach the files of the activity to the mail
+   *
+   * @return array name and MIME type of each attachment
+   */
+  private function addAttachments(\ezcMailComposer $mail, int $activityId): array {
+    $files = EntityFile::get(FALSE)
+      ->addSelect('file_id', 'file_id.uri', 'file_id.mime_type')
+      ->addWhere('entity_table', '=', 'civicrm_activity')
+      ->addWhere('entity_id', '=', $activityId)
+      ->execute();
+    $attachments = [];
+    foreach ($files as $file) {
+      // files are stored with a hash in their name; send the original name
+      $name = \CRM_Utils_File::cleanFileName($file['file_id.uri']);
+      [$contentType, $mimeType] = array_pad(explode('/', $file['file_id.mime_type'] ?? '', 2), 2, NULL);
+      $mail->addFileAttachment(
+        self::getFilePath($file['file_id'], $file['file_id.uri']),
+        $contentType ?: NULL,
+        $mimeType,
+        new \ezcMailContentDispositionHeader('attachment', $name)
+      );
+      $attachments[] = ['name' => $name, 'mime_type' => $file['file_id.mime_type']];
+    }
+    return $attachments;
+  }
+
+  private static function getFilePath(int $fileId, string $uri): string {
+    if (method_exists(\CRM_Core_BAO_File::class, 'getFilePath')) {
+      // also handles public files
+      return \CRM_Core_BAO_File::getFilePath(['id' => $fileId, 'uri' => $uri]);
+    }
+    return \CRM_Core_Config::singleton()->customFileUploadDir . $uri;
   }
 
   private function getMessage() {

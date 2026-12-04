@@ -108,7 +108,13 @@ class SendTest extends MailutilsTestCase {
 
     $result = $this->send($draft['id']);
     $this->assertEquals([['message_status' => 'sent']], (array) $result);
-    $this->assertContains("Simulating sending of MailutilsMessage ID={$draft['id']}", $log->getMessages('debug'));
+    $simulation = array_values(array_filter($log->records, fn($r) => $r['message'] === "Simulating sending of MailutilsMessage ID={$draft['id']}"));
+    $this->assertCount(1, $simulation);
+    $this->assertEquals(
+      [['name' => 'invoice.txt', 'mime_type' => 'text/plain']],
+      $simulation[0]['context']['attachments'],
+      'Attachments should be sent with their original name'
+    );
 
     $message = $this->getMessage($draft['message_id']);
     $this->assertEquals('Completed', $message['activity_id.status_id:name']);
