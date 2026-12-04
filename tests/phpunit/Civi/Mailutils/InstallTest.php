@@ -133,7 +133,10 @@ class InstallTest extends MailutilsTestCase {
       ->addWhere('name', '=', 'from_email_address_id')
       ->execute()
       ->single()['options'];
-    $siteEmailAddressIds = Api4\SiteEmailAddress::get(FALSE)->execute()->column('id');
+    $siteEmailAddressIds = Api4\SiteEmailAddress::get(FALSE)
+      ->addWhere('domain_id', '=', 'current_domain')
+      ->execute()
+      ->column('id');
     $this->assertNotEmpty($siteEmailAddressIds);
     $this->assertEqualsCanonicalizing($siteEmailAddressIds, array_keys($options ?: []));
   }

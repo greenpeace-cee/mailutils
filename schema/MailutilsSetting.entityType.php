@@ -83,8 +83,17 @@ return [
       'input_type' => 'Select',
       'required' => TRUE,
       'description' => E::ts('From Email Address'),
+      // the from_email_address option group was replaced by SiteEmailAddress
+      // in CiviCRM 6.0, keeping the IDs
       'pseudoconstant' => [
-        'option_group_name' => 'from_email_address',
+        'table' => 'civicrm_site_email_address',
+        'key_column' => 'id',
+        'label_column' => 'display_name',
+      ],
+      'entity_reference' => [
+        'entity' => 'SiteEmailAddress',
+        'key' => 'id',
+        'fk' => FALSE,
       ],
     ],
     'advanced_config' => [
