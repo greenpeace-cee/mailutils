@@ -121,6 +121,30 @@ class EmailDisplayTest extends MailutilsTestCase {
     $this->assertEquals($this->render($message), $this->getDetailsElementValue($form));
   }
 
+  public static function activityFormWithoutDetailsProvider(): array {
+    return [
+      'delete' => ['CRM_Activity_Form_Activity', 'delete'],
+      'restore' => ['CRM_Activity_Form_Activity', 'renew'],
+      'delete case activity' => ['CRM_Case_Form_Activity', 'delete'],
+    ];
+  }
+
+  /**
+   * Activity forms for deleting or restoring have no details element
+   *
+   * @dataProvider activityFormWithoutDetailsProvider
+   */
+  public function testActivityFormWithoutDetails(string $formClass, string $action): void {
+    $message = $this->receiveEmail();
+    $urlParameters = ['id' => $message['activity_id'], 'action' => $action, 'reset' => 1];
+    if ($formClass === 'CRM_Case_Form_Activity') {
+      [$urlParameters['caseid'], $urlParameters['cid']] = $this->fileOnCase($message['activity_id']);
+    }
+    $form = $this->getTestForm($formClass, [], $urlParameters)->processForm(FormWrapper::BUILT);
+    $wrapped = \Closure::bind(fn() => $this->form, $form, FormWrapper::class)();
+    $this->assertFalse($wrapped->elementExists('details'));
+  }
+
   /**
    * The hook must not interfere with forms for new activities
    */
