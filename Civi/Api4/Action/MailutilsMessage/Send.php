@@ -79,19 +79,10 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
     $mail->htmlText = $body['html'];
     $mail->plainText = $body['text'] ?? '';
 
-    $attachments = $this->addAttachments($mail, $message['activity_id']);
+    $this->addAttachments($mail, $message['activity_id']);
 
     $mail->build();
 
-    $options = new \ezcMailSmtpTransportOptions();
-    $options->connectionType = \ezcMailSmtpTransport::CONNECTION_TLS;
-    $transport = new \ezcMailSmtpTransport(
-      $message['mailutils_setting.smtp_server'],
-      $message['mailutils_setting.smtp_username'],
-      $message['mailutils_setting.smtp_password'],
-      $message['mailutils_setting.smtp_port'],
-      $options
-    );
     if (defined('CIVICRM_MAIL_LOG') && !defined('CIVICRM_MAIL_LOG_AND_SEND')) {
       // generate the message like the transport would when sending
       $mail->generate();
@@ -100,11 +91,20 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
         [
           'headers' => $mail->headers->getCaseSensitiveArray(),
           'body' => MessageParser::getBody($mail),
-          'attachments' => $attachments,
+          'attachments' => self::getAttachments($mail),
         ]
       );
     }
     else {
+      $options = new \ezcMailSmtpTransportOptions();
+      $options->connectionType = \ezcMailSmtpTransport::CONNECTION_TLS;
+      $transport = new \ezcMailSmtpTransport(
+        $message['mailutils_setting.smtp_server'],
+        $message['mailutils_setting.smtp_username'],
+        $message['mailutils_setting.smtp_password'],
+        $message['mailutils_setting.smtp_port'],
+        $options
+      );
       try {
         $transport->send($mail);
       }
@@ -113,38 +113,36 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
         throw $e;
       }
     }
-    // headers of the message and its parts are only generated when sending
-    $body = MessageParser::getBody($mail);
-    $headers = $mail->headers->getCaseSensitiveArray();
-    MailutilsMessage::update(FALSE)
-      ->addWhere('id', '=', $message['id'])
-      ->addValue('body', json_encode($body))
-      ->addValue('headers', json_encode($headers))
-      ->execute();
+    // headers of the message and its parts are only generated when sending.
+    // Update message and activity together: a message that is still a draft
+    // must not have the headers of the sent message, or a retry would reuse them
+    \CRM_Core_Transaction::create()->run(function () use ($mail, $message) {
+      MailutilsMessage::update(FALSE)
+        ->addWhere('id', '=', $message['id'])
+        ->addValue('body', json_encode(MessageParser::getBody($mail)))
+        ->addValue('headers', json_encode($mail->headers->getCaseSensitiveArray()))
+        ->execute();
 
-
-    $emptyAttachments = [];
-    Activity::update(FALSE)
-      ->addWhere('id', '=', $message['activity.id'])
-      ->addValue('status_id:name', 'Completed')
-      ->addValue('details', \CRM_Utils_Mail_Incoming::formatMailPart($mail->body, $emptyAttachments))
-      ->execute();
+      $emptyAttachments = [];
+      Activity::update(FALSE)
+        ->addWhere('id', '=', $message['activity.id'])
+        ->addValue('status_id:name', 'Completed')
+        ->addValue('details', \CRM_Utils_Mail_Incoming::formatMailPart($mail->body, $emptyAttachments))
+        ->execute();
+    });
 
     $result[] = ['message_status' => 'sent'];
   }
 
   /**
    * Attach the files of the activity to the mail
-   *
-   * @return array name and MIME type of each attachment
    */
-  private function addAttachments(\ezcMailComposer $mail, int $activityId): array {
+  private function addAttachments(\ezcMailComposer $mail, int $activityId): void {
     $files = EntityFile::get(FALSE)
       ->addSelect('file_id', 'file_id.uri', 'file_id.mime_type')
       ->addWhere('entity_table', '=', 'civicrm_activity')
       ->addWhere('entity_id', '=', $activityId)
       ->execute();
-    $attachments = [];
     foreach ($files as $file) {
       // files are stored with a hash in their name; send the original name
       $name = \CRM_Utils_File::cleanFileName($file['file_id.uri']);
@@ -155,7 +153,22 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
         $mimeType,
         new \ezcMailContentDispositionHeader('attachment', $name)
       );
-      $attachments[] = ['name' => $name, 'mime_type' => $file['file_id.mime_type']];
+    }
+  }
+
+  /**
+   * Name and MIME type of the attachments of a built mail
+   */
+  private static function getAttachments(\ezcMail $mail): array {
+    $attachments = [];
+    $parts = $mail->body instanceof \ezcMailMultipart ? $mail->body->getParts() : [$mail->body];
+    foreach ($parts as $part) {
+      if ($part instanceof \ezcMailFile) {
+        $attachments[] = [
+          'name' => $part->contentDisposition->fileName,
+          'mime_type' => "{$part->contentType}/{$part->mimeType}",
+        ];
+      }
     }
     return $attachments;
   }
