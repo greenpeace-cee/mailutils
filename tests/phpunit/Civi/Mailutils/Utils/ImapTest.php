@@ -80,16 +80,6 @@ class ImapTest extends MailutilsTestCase {
     $this->assertContains(['copyMessages', 2, 'INBOX.Archive'], $this->transport->calls);
   }
 
-  public function testCopyMessageFailure(): void {
-    $this->transport->failOperations = TRUE;
-    $this->expectExceptionMessage("Error while copying message {$this->message['message_id']} to INBOX.Archive");
-    MailutilsMessage::copyMessage(FALSE)
-      ->setSourceFolder('INBOX')
-      ->setDestinationFolder('INBOX.Archive')
-      ->addWhere('id', '=', $this->message['id'])
-      ->execute();
-  }
-
   public function testDeletePermanently(): void {
     MailutilsMessage::deletePermanently(FALSE)
       ->setFolder('INBOX')
@@ -99,59 +89,57 @@ class ImapTest extends MailutilsTestCase {
     $this->assertEquals(['expunge'], end($this->transport->calls));
   }
 
-  public function testDeletePermanentlyFailure(): void {
-    $this->transport->failOperations = TRUE;
-    $this->expectExceptionMessage("Error while deleting message {$this->message['message_id']}");
-    MailutilsMessage::deletePermanently(FALSE)
-      ->setFolder('INBOX')
-      ->addWhere('id', '=', $this->message['id'])
-      ->execute();
-  }
-
-  public function testUnknownFolder(): void {
-    $this->expectExceptionMessage("The folder doesn't exist");
-    MailutilsMessage::deletePermanently(FALSE)
-      ->setFolder('INBOX.Missing')
-      ->addWhere('id', '=', $this->message['id'])
-      ->execute();
-  }
-
-  public function testMessageNotFound(): void {
-    $this->transport->folders['INBOX'] = [1 => EmailBuilder::create()->build()];
-    $this->expectExceptionMessage('Cannot found any email by message id:' . $this->message['message_id']);
-    MailutilsMessage::deletePermanently(FALSE)
-      ->setFolder('INBOX')
-      ->addWhere('id', '=', $this->message['id'])
-      ->execute();
-  }
-
-  public function testDuplicateMessage(): void {
-    $this->transport->folders['INBOX'][3] = $this->rawEmail;
-    $this->expectExceptionMessage('Found more than one email with the same message id.');
-    MailutilsMessage::deletePermanently(FALSE)
-      ->setFolder('INBOX')
-      ->addWhere('id', '=', $this->message['id'])
-      ->execute();
+  public static function failureProvider(): array {
+    return [
+      'copy fails' => ['copy', 'INBOX', 'fail', 'Error while copying message {message_id} to INBOX.Archive'],
+      'delete fails' => ['delete', 'INBOX', 'fail', 'Error while deleting message {message_id}'],
+      'unknown folder' => ['delete', 'INBOX.Missing', NULL, "The folder doesn't exist"],
+      'message not found' => ['delete', 'INBOX', 'missing', 'Cannot found any email by message id:{message_id}'],
+      'duplicate message' => ['delete', 'INBOX', 'duplicate', 'Found more than one email with the same message id.'],
+      // only delete if the fetched message has the expected Message-ID, even
+      // if the IMAP search returned it
+      'double check' => ['delete', 'INBOX', 'mentioned', 'Double check is failed!'],
+    ];
   }
 
   /**
-   * Messages are only deleted if the fetched message has the expected
-   * Message-ID, even if the IMAP search returned it
+   * Errors are returned in the result: batch actions don't throw for
+   * individual records
+   *
+   * @dataProvider failureProvider
    */
-  public function testDoubleCheckFailure(): void {
-    $other = EmailBuilder::create()->header('X-Mentions', '<' . $this->message['message_id'] . '>')->build();
-    $this->transport->folders['INBOX'] = [1 => $other];
-    try {
-      MailutilsMessage::deletePermanently(FALSE)
-        ->setFolder('INBOX')
-        ->addWhere('id', '=', $this->message['id'])
-        ->execute();
-      $this->fail('Expected double check to fail');
+  public function testFailure(string $action, string $folder, ?string $mailbox, string $expectedError): void {
+    switch ($mailbox) {
+      case 'fail':
+        $this->transport->failOperations = TRUE;
+        break;
+
+      case 'missing':
+        $this->transport->folders['INBOX'] = [1 => EmailBuilder::create()->build()];
+        break;
+
+      case 'duplicate':
+        $this->transport->folders['INBOX'][3] = $this->rawEmail;
+        break;
+
+      case 'mentioned':
+        $this->transport->folders['INBOX'] = [
+          1 => EmailBuilder::create()->header('X-Mentions', '<' . $this->message['message_id'] . '>')->build(),
+        ];
+        break;
     }
-    catch (\Exception $e) {
-      $this->assertStringContainsString('Double check is failed!', $e->getMessage());
+    $request = $action === 'copy'
+      ? MailutilsMessage::copyMessage(FALSE)->setSourceFolder($folder)->setDestinationFolder('INBOX.Archive')
+      : MailutilsMessage::deletePermanently(FALSE)->setFolder($folder);
+    $result = $request->addWhere('id', '=', $this->message['id'])->execute();
+
+    $this->assertCount(0, $result);
+    $errors = array_map(fn($error) => $error->getMessage(), $result->getErrors());
+    $this->assertCount(1, $errors);
+    $this->assertStringContainsString(str_replace('{message_id}', $this->message['message_id'], $expectedError), $errors[0]);
+    if ($action === 'delete' && $mailbox !== 'fail') {
+      $this->assertNotContains('delete', array_column($this->transport->calls, 0));
     }
-    $this->assertNotContains('delete', array_column($this->transport->calls, 0));
   }
 
   /**
