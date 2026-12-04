@@ -70,9 +70,10 @@ class InstallTest extends MailutilsTestCase {
       GROUP BY TABLE_NAME, INDEX_NAME, NON_UNIQUE
       ORDER BY TABLE_NAME, INDEX_NAME");
     while ($indexes->fetch()) {
-      $schema[$indexes->TABLE_NAME]['indexes'][$indexes->INDEX_NAME] = [
-        'columns' => $indexes->COLUMNS,
+      // index names are generated and may differ between installs, key by columns
+      $schema[$indexes->TABLE_NAME]['indexes'][$indexes->COLUMNS] = [
         'unique' => !$indexes->NON_UNIQUE,
+        'primary' => $indexes->INDEX_NAME === 'PRIMARY',
       ];
     }
     $foreignKeys = \CRM_Core_DAO::executeQuery("

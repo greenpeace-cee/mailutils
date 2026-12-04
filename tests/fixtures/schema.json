@@ -73,21 +73,21 @@
             }
         },
         "indexes": {
-            "FK_civicrm_mailutils_message_activity_id": {
-                "columns": "activity_id",
-                "unique": false
+            "activity_id": {
+                "unique": false,
+                "primary": false
             },
-            "FK_civicrm_mailutils_message_mailutils_thread_id": {
-                "columns": "mailutils_thread_id",
-                "unique": false
+            "mailutils_thread_id": {
+                "unique": false,
+                "primary": false
             },
-            "FK_civicrm_mailutils_message_mail_setting_id": {
-                "columns": "mail_setting_id",
-                "unique": false
+            "mail_setting_id": {
+                "unique": false,
+                "primary": false
             },
-            "PRIMARY": {
-                "columns": "id",
-                "unique": true
+            "id": {
+                "unique": true,
+                "primary": true
             }
         },
         "foreign_keys": {
@@ -151,17 +151,17 @@
             }
         },
         "indexes": {
-            "FK_civicrm_mailutils_message_party_contact_id": {
-                "columns": "contact_id",
-                "unique": false
+            "contact_id": {
+                "unique": false,
+                "primary": false
             },
-            "FK_civicrm_mailutils_message_party_mailutils_message_id": {
-                "columns": "mailutils_message_id",
-                "unique": false
+            "mailutils_message_id": {
+                "unique": false,
+                "primary": false
             },
-            "PRIMARY": {
-                "columns": "id",
-                "unique": true
+            "id": {
+                "unique": true,
+                "primary": true
             }
         },
         "foreign_keys": {
@@ -249,17 +249,17 @@
             }
         },
         "indexes": {
-            "FK_civicrm_mailutils_setting_mailutils_template_id": {
-                "columns": "mailutils_template_id",
-                "unique": false
+            "mailutils_template_id": {
+                "unique": false,
+                "primary": false
             },
-            "FK_civicrm_mailutils_setting_mail_setting_id": {
-                "columns": "mail_setting_id",
-                "unique": false
+            "mail_setting_id": {
+                "unique": false,
+                "primary": false
             },
-            "PRIMARY": {
-                "columns": "id",
-                "unique": true
+            "id": {
+                "unique": true,
+                "primary": true
             }
         },
         "foreign_keys": {
@@ -312,9 +312,9 @@
             }
         },
         "indexes": {
-            "PRIMARY": {
-                "columns": "id",
-                "unique": true
+            "id": {
+                "unique": true,
+                "primary": true
             }
         }
     },
@@ -329,9 +329,9 @@
             }
         },
         "indexes": {
-            "PRIMARY": {
-                "columns": "id",
-                "unique": true
+            "id": {
+                "unique": true,
+                "primary": true
             }
         }
     }
