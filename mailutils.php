@@ -1,7 +1,6 @@
 <?php
 
 require_once 'mailutils.civix.php';
-use Civi\Api4;
 use CRM_Mailutils_ExtensionUtil as E;
 
 /**

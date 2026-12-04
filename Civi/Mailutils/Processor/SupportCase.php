@@ -6,7 +6,6 @@ use Civi\Api4\Activity;
 use Civi\Api4\ActivityContact;
 use Civi\Api4\CaseActivity;
 use Civi\Api4\MailutilsMessage;
-use Civi\Api4\MailutilsMessageParty;
 use Civi\Mailutils\Utils\StringHelper;
 
 class SupportCase {
