@@ -4,6 +4,7 @@ namespace Civi\Mailutils\Processor;
 
 use Civi\Api4\Activity;
 use Civi\Api4\ActivityContact;
+use Civi\Api4\CaseActivity;
 use Civi\Api4\MailutilsMessage;
 use Civi\Api4\MailutilsMessageParty;
 
@@ -53,10 +54,10 @@ class SupportCase {
         'track_status_change' => TRUE,
       ]);
     }
-    civicrm_api3('Activity', 'fileoncase', [
-      'id' => $this->activityId,
-      'case_id' => $case_id,
-    ]);
+    CaseActivity::create(FALSE)
+      ->addValue('case_id', $case_id)
+      ->addValue('activity_id', $this->activityId)
+      ->execute();
     return $case_id;
   }
 
