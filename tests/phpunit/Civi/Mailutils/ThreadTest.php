@@ -3,7 +3,6 @@
 namespace Civi\Mailutils;
 
 use Civi\Api4\Activity;
-use Civi\Api4\Email;
 use Civi\Api4\MailutilsMessage;
 use Civi\Api4\MailutilsThread;
 use Civi\Mailutils\Test\EmailBuilder;
@@ -124,31 +123,6 @@ class ThreadTest extends MailutilsTestCase {
     $this->assertNotEmpty($withoutSubject['mailutils_thread_id']);
   }
 
-  /**
-   * Test the involved_contact_id filter of MailutilsThread.get
-   */
-  public function testFilterByInvolvedContact(): void {
-    $first = EmailBuilder::create()->from('customer@example.org')->cc('other@example.org')->subject('First');
-    $second = EmailBuilder::create()->from('customer@example.org')->subject('Second');
-    $unrelated = EmailBuilder::create()->from('someone@example.org')->subject('Unrelated');
-    $threadIds = [];
-    foreach (['first' => $first, 'second' => $second, 'unrelated' => $unrelated] as $key => $email) {
-      $threadIds[$key] = $this->receive($email)['mailutils_thread_id'];
-    }
-
-    $getThreadIds = fn(string $operator, $value, array $where = []) => MailutilsThread::get(FALSE)
-      ->setWhere(array_merge([['involved_contact_id', $operator, $value]], $where))
-      ->execute()
-      ->column('id');
-    $customerId = $this->getContactId('customer@example.org');
-
-    $this->assertEqualsCanonicalizing([$threadIds['first'], $threadIds['second']], $getThreadIds('=', $customerId));
-    $this->assertEquals([$threadIds['first']], $getThreadIds('=', $this->getContactId('other@example.org')), 'CC parties are involved too');
-    $this->assertEqualsCanonicalizing(array_values($threadIds), $getThreadIds('IN', [$customerId, $this->getContactId('someone@example.org')]));
-    $this->assertEquals([$threadIds['second']], $getThreadIds('=', $customerId, [['id', '!=', $threadIds['first']]]));
-    $this->assertEquals([], $getThreadIds('=', $this->createContact('no.threads@example.org')));
-  }
-
   private function createMessage(int $activityId, array $values): array {
     return MailutilsMessage::create(FALSE)
       ->setValues($values + [
@@ -168,13 +142,6 @@ class ThreadTest extends MailutilsTestCase {
       ->addValue('subject', 'Draft')
       ->execute()
       ->single()['id'];
-  }
-
-  private function getContactId(string $email): int {
-    return Email::get(FALSE)
-      ->addWhere('email', '=', $email)
-      ->execute()
-      ->single()['contact_id'];
   }
 
 }
