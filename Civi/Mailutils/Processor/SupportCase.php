@@ -54,9 +54,11 @@ class SupportCase {
         'track_status_change' => TRUE,
       ]);
     }
-    CaseActivity::create(FALSE)
-      ->addValue('case_id', $case_id)
-      ->addValue('activity_id', $this->activityId)
+    // the activity may already be filed on the case, e.g. by core for
+    // subjects containing "[case #<id>]"
+    CaseActivity::save(FALSE)
+      ->addRecord(['case_id' => $case_id, 'activity_id' => $this->activityId])
+      ->setMatch(['case_id', 'activity_id'])
       ->execute();
     return $case_id;
   }

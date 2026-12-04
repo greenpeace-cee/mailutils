@@ -80,9 +80,11 @@ class Processor {
       if ($cases->count() === 1) {
         $case = $cases->first();
 
-        Api4\CaseActivity::create(FALSE)
-          ->addValue('case_id', $case['id'])
-          ->addValue('activity_id', $this->activityId)
+        // the activity may already be filed on the case, e.g. by core for
+        // subjects containing "[case #<id>]"
+        Api4\CaseActivity::save(FALSE)
+          ->addRecord(['case_id' => $case['id'], 'activity_id' => $this->activityId])
+          ->setMatch(['case_id', 'activity_id'])
           ->execute();
 
         Api4\Activity::update(FALSE)

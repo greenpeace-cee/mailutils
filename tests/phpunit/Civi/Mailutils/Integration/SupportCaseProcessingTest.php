@@ -128,6 +128,23 @@ class SupportCaseProcessingTest extends MailutilsTestCase {
   }
 
   /**
+   * Core files activities with "[case #<id>]" in the subject on that case
+   * itself; mailutils must not try to file them again
+   */
+  public function testReplyReferencingCaseInSubject(): void {
+    $original = EmailBuilder::create()->from('customer@example.org')->subject('I need help');
+    $caseId = $this->receive($original)['case']['id'];
+    $log = $this->captureLog();
+
+    $reply = EmailBuilder::create()
+      ->from('customer@example.org')
+      ->subject("Re: I need help [case #{$caseId}]")
+      ->inReplyTo($original->getMessageId());
+    $this->assertEquals($caseId, $this->receive($reply)['case']['id']);
+    $this->assertEquals([], $log->getMessages('error'));
+  }
+
+  /**
    * Test supportcase's reply feature, which is built on mailutils: a draft
    * MailutilsMessage in the same thread, sent via MailutilsMessage.send
    */
