@@ -28,7 +28,7 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
   /**
    * @param \Civi\Api4\Generic\Result $result
    *
-   * @throws \API_Exception
+   * @throws \CRM_Core_Exception
    * @throws \Civi\API\Exception\UnauthorizedException
    */
   public function _run(Result $result) {
@@ -148,7 +148,7 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
       $name = \CRM_Utils_File::cleanFileName($file['file_id.uri']);
       [$contentType, $mimeType] = array_pad(explode('/', $file['file_id.mime_type'] ?? '', 2), 2, NULL);
       $mail->addFileAttachment(
-        self::getFilePath($file['file_id'], $file['file_id.uri']),
+        \CRM_Core_BAO_File::getFilePath(['id' => $file['file_id'], 'uri' => $file['file_id.uri']]),
         $contentType ?: NULL,
         $mimeType,
         new \ezcMailContentDispositionHeader('attachment', $name)
@@ -173,14 +173,6 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
     return $attachments;
   }
 
-  private static function getFilePath(int $fileId, string $uri): string {
-    if (method_exists(\CRM_Core_BAO_File::class, 'getFilePath')) {
-      // also handles public files
-      return \CRM_Core_BAO_File::getFilePath(['id' => $fileId, 'uri' => $uri]);
-    }
-    return \CRM_Core_Config::singleton()->customFileUploadDir . $uri;
-  }
-
   private function getMessage() {
     return MailutilsMessage::get(FALSE)
       ->addSelect('*', 'mail_settings.*', 'mailutils_setting.*', 'activity.*')
@@ -202,30 +194,30 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
     $draftStatus = \CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'status_id', 'Draft');
 
     if ($message['activity.status_id'] != $draftStatus) {
-      throw new \API_Exception(
+      throw new \CRM_Core_Exception(
         'Cannot send message when activity status is not "Draft".',
         3001
       );
     }
 
     if (empty($message['mail_setting_id'])) {
-      throw new \API_Exception(
+      throw new \CRM_Core_Exception(
         'Cannot fetch SMTP settings without mail_setting_id. (Patch to add global SMTP support welcome!)',
         3002
       );
     }
 
     if (empty($message['subject'])) {
-      throw new \API_Exception('Subject is required field.', 3003);
+      throw new \CRM_Core_Exception('Subject is required field.', 3003);
     }
 
     if (empty(SubjectNormalizer::normalize($message['subject']))) {
-      throw new \API_Exception('Subject is required field.', 3003);
+      throw new \CRM_Core_Exception('Subject is required field.', 3003);
     }
 
     $body = json_decode($message['body'], TRUE);
     if (empty($body['html'])) {
-      throw new \API_Exception('Cannot read email body', 3005);
+      throw new \CRM_Core_Exception('Cannot read email body', 3005);
     }
 
     if (!empty($message['mailutils_message_parties'])) {
@@ -242,14 +234,14 @@ class Send extends \Civi\Api4\Generic\AbstractAction {
       }
 
       if (!$isFromEmailsExist) {
-        throw new \API_Exception('"From email" is required field.', 3007);
+        throw new \CRM_Core_Exception('"From email" is required field.', 3007);
       }
 
       if (!$isToEmailsExist) {
-        throw new \API_Exception('"To email" is required field.', 3008);
+        throw new \CRM_Core_Exception('"To email" is required field.', 3008);
       }
     } else {
-      throw new \API_Exception('Cannot find "To" and "From" emails.', 3006);
+      throw new \CRM_Core_Exception('Cannot find "To" and "From" emails.', 3006);
     }
   }
 

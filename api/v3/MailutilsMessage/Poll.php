@@ -37,7 +37,7 @@ function _civicrm_api3_mailutils_message_poll_spec(&$spec) {
  *
  * @see civicrm_api3_create_success
  *
- * @throws API_Exception
+ * @throws CRM_Core_Exception
  */
 function civicrm_api3_mailutils_message_poll($params) {
   for ($i = 0; ($i < $params['max_iterations'] || $params['max_iterations'] == 0); $i++) {

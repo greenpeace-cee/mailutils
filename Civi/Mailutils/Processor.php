@@ -105,7 +105,7 @@ class Processor {
         'async' => TRUE,
       ]);
       \Civi::log()->debug("Executed mailutils post-processor SQL Task $taskId: " . json_encode($result));
-    } catch (\CiviCRM_API3_Exception $ex) {
+    } catch (\CRM_Core_Exception $ex) {
       $errMsg = $ex->getMessage();
       \Civi::log()->error("Error executing post-processor SQL Task $taskId: $errMsg");
     }
