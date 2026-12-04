@@ -76,10 +76,7 @@ class SupportCaseProcessingTest extends MailutilsTestCase {
       ->single();
     $this->assertEquals('email', $openCase['medium_id:name']);
     $this->assertEquals($this->categoryId, $case['support_case_details.category']);
-    $this->assertEquals(
-      date('Y-m-d', strtotime($result['message']['activity_id.activity_date_time'])),
-      $case['start_date']
-    );
+    $this->assertEquals($result['message']['activity_id.activity_date_time'], $case['start_date']);
     $senderId = Api4\Email::get(FALSE)
       ->addWhere('email', '=', 'customer@example.org')
       ->execute()

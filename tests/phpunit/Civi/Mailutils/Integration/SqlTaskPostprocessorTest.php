@@ -81,9 +81,10 @@ class SqlTaskPostprocessorTest extends MailutilsTestCase {
     $email = EmailBuilder::create();
     $mailbox->receive($email);
     $this->assertNotNull($this->getMessage($email->getMessageId()));
+    // core logs the failed API request, mailutils which task failed
     $errors = $log->getMessages('error');
-    $this->assertCount(1, $errors);
-    $this->assertStringContainsString('Error executing post-processor SQL Task 999999', $errors[0]);
+    $this->assertCount(1, preg_grep('/^Error executing post-processor SQL Task 999999/', $errors));
+    $this->assertCount(0, preg_grep('/^Error processing mailutils activity/', $errors), 'Processing should continue');
   }
 
 }
