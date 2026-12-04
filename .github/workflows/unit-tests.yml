@@ -11,6 +11,8 @@ jobs:
   tests:
     uses: greenpeace-cee/civi-ci/.github/workflows/tests.yml@main
     with:
+      civicrm: '["6.21", "master"]'
+      php: '["8.5"]'
       dependencies: |
         https://github.com/greenpeace-cee/at.greenpeace.casetools.git
         https://github.com/greenpeace-cee/supportcase.git
@@ -24,6 +26,8 @@ jobs:
   tests-minimal:
     uses: greenpeace-cee/civi-ci/.github/workflows/tests.yml@main
     with:
+      civicrm: '["6.21", "master"]'
+      php: '["8.5"]'
       dependencies: |
         https://github.com/greenpeace-cee/at.greenpeace.casetools.git
       test-script: |
