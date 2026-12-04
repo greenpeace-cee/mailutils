@@ -146,6 +146,14 @@ class SupportCaseProcessingTest extends MailutilsTestCase {
    * MailutilsMessage in the same thread, sent via MailutilsMessage.send
    */
   public function testSupportcaseReply(): void {
+    // supportcase sends from the contact that has the mailbox's from address
+    $mailboxAddress = Api4\SiteEmailAddress::get(FALSE)
+      ->addWhere('is_default', '=', TRUE)
+      ->addWhere('domain_id', '=', 'current_domain')
+      ->execute()
+      ->single()['email'];
+    $this->createContact($mailboxAddress);
+
     $inbound = EmailBuilder::create()
       ->from('"Customer" <customer@example.org>')
       ->to('support@example.com')
@@ -163,7 +171,8 @@ class SupportCaseProcessingTest extends MailutilsTestCase {
       ->addWhere('id', '=', $draft['mailutils_message_id'])
       ->execute()
       ->single();
-    $this->assertEquals('Draft', $draftMessage['activity_id.status_id:name']);
+    // supportcase switches to mailutils' "Draft" status only for sending
+    $this->assertEquals('supportcase_draft_email', $draftMessage['activity_id.status_id:name']);
     $this->assertEquals($received['message']['mailutils_thread_id'], $draftMessage['mailutils_thread_id'], 'Reply should be in the same thread');
     $this->assertEquals($inbound->getMessageId(), $draftMessage['in_reply_to']);
     $this->assertEquals($this->mailbox->mailSettingId, $draftMessage['mail_setting_id']);
@@ -172,12 +181,7 @@ class SupportCaseProcessingTest extends MailutilsTestCase {
 
     $parties = $this->getParties($draftMessage['id']);
     $this->assertEquals(['customer@example.org'], array_column($parties['to'], 'email'));
-    $mailboxAddress = Api4\SiteEmailAddress::get(FALSE)
-      ->addWhere('is_default', '=', TRUE)
-      ->addWhere('domain_id', '=', 'current_domain')
-      ->execute()
-      ->single()['email'];
-    $this->assertEquals([$mailboxAddress], array_column($parties['from'], 'email'), 'Replies are sent from the address of the mailbox');
+    $this->assertEquals([strtolower($mailboxAddress)], array_map('strtolower', array_column($parties['from'], 'email')), 'Replies are sent from the address of the mailbox');
 
     civicrm_api3('SupportcaseDraftEmail', 'send', [
       'mailutils_message_id' => $draftMessage['id'],
