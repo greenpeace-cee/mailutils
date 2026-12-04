@@ -7,7 +7,21 @@ on:
   pull_request:
 
 jobs:
+  # All tests, with the optional extensions mailutils integrates with.
   tests:
+    uses: greenpeace-cee/civi-ci/.github/workflows/tests.yml@main
+    with:
+      dependencies: |
+        https://github.com/greenpeace-cee/at.greenpeace.casetools.git
+        https://github.com/greenpeace-cee/supportcase.git
+        https://github.com/greenpeace-cee/de.systopia.sqltasks.git
+        https://github.com/greenpeace-cee/de.systopia.fastactivity.git
+      test-script: |
+        CIVICRM_UF=UnitTests phpunit9 --log-junit "$JUNIT_DIR/phpunit.xml"
+
+  # Required extensions only: integration tests for optional extensions are
+  # skipped, everything else must still pass.
+  tests-minimal:
     uses: greenpeace-cee/civi-ci/.github/workflows/tests.yml@main
     with:
       dependencies: |

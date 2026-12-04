@@ -1,0 +1,338 @@
+{
+    "civicrm_mailutils_message": {
+        "columns": {
+            "id": {
+                "type": "int unsigned",
+                "nullable": false,
+                "default": null,
+                "extra": "auto_increment",
+                "comment": "Unique MailutilsMessage ID"
+            },
+            "activity_id": {
+                "type": "int unsigned",
+                "nullable": false,
+                "default": null,
+                "extra": "",
+                "comment": "FK to Activity"
+            },
+            "mail_setting_id": {
+                "type": "int unsigned",
+                "nullable": true,
+                "default": null,
+                "extra": "",
+                "comment": "FK to Mail Setting"
+            },
+            "mailutils_thread_id": {
+                "type": "int unsigned",
+                "nullable": true,
+                "default": null,
+                "extra": "",
+                "comment": "FK to Mailutils Thread"
+            },
+            "subject": {
+                "type": "varchar(255)",
+                "nullable": true,
+                "default": null,
+                "extra": "",
+                "comment": "Subject"
+            },
+            "subject_normalized": {
+                "type": "varchar(255)",
+                "nullable": true,
+                "default": null,
+                "extra": "",
+                "comment": "Normalized Subject"
+            },
+            "message_id": {
+                "type": "varchar(995)",
+                "nullable": false,
+                "default": null,
+                "extra": "",
+                "comment": "Message ID"
+            },
+            "in_reply_to": {
+                "type": "varchar(995)",
+                "nullable": true,
+                "default": null,
+                "extra": "",
+                "comment": "Message ID this message is in reply to"
+            },
+            "headers": {
+                "type": "longtext",
+                "nullable": false,
+                "default": null,
+                "extra": "",
+                "comment": "Mail Envelope headers (JSON)"
+            },
+            "body": {
+                "type": "longtext",
+                "nullable": false,
+                "default": null,
+                "extra": "",
+                "comment": "Mail content (JSON)"
+            }
+        },
+        "indexes": {
+            "FK_civicrm_mailutils_message_activity_id": {
+                "columns": "activity_id",
+                "unique": false
+            },
+            "FK_civicrm_mailutils_message_mailutils_thread_id": {
+                "columns": "mailutils_thread_id",
+                "unique": false
+            },
+            "FK_civicrm_mailutils_message_mail_setting_id": {
+                "columns": "mail_setting_id",
+                "unique": false
+            },
+            "PRIMARY": {
+                "columns": "id",
+                "unique": true
+            }
+        },
+        "foreign_keys": {
+            "activity_id": {
+                "references": "civicrm_activity.id",
+                "on_delete": "CASCADE"
+            },
+            "mailutils_thread_id": {
+                "references": "civicrm_mailutils_thread.id",
+                "on_delete": "SET NULL"
+            },
+            "mail_setting_id": {
+                "references": "civicrm_mail_settings.id",
+                "on_delete": "SET NULL"
+            }
+        }
+    },
+    "civicrm_mailutils_message_party": {
+        "columns": {
+            "id": {
+                "type": "int unsigned",
+                "nullable": false,
+                "default": null,
+                "extra": "auto_increment",
+                "comment": "Unique MailutilsMessageParty ID"
+            },
+            "mailutils_message_id": {
+                "type": "int unsigned",
+                "nullable": true,
+                "default": null,
+                "extra": "",
+                "comment": "FK to Mailutils Message"
+            },
+            "contact_id": {
+                "type": "int unsigned",
+                "nullable": true,
+                "default": null,
+                "extra": "",
+                "comment": "FK to Contact"
+            },
+            "party_type_id": {
+                "type": "int unsigned",
+                "nullable": false,
+                "default": null,
+                "extra": "",
+                "comment": "Message Party Type (From, To, CC, BCC)"
+            },
+            "name": {
+                "type": "varchar(255)",
+                "nullable": true,
+                "default": null,
+                "extra": "",
+                "comment": "Party name"
+            },
+            "email": {
+                "type": "varchar(255)",
+                "nullable": false,
+                "default": null,
+                "extra": "",
+                "comment": "Party email"
+            }
+        },
+        "indexes": {
+            "FK_civicrm_mailutils_message_party_contact_id": {
+                "columns": "contact_id",
+                "unique": false
+            },
+            "FK_civicrm_mailutils_message_party_mailutils_message_id": {
+                "columns": "mailutils_message_id",
+                "unique": false
+            },
+            "PRIMARY": {
+                "columns": "id",
+                "unique": true
+            }
+        },
+        "foreign_keys": {
+            "contact_id": {
+                "references": "civicrm_contact.id",
+                "on_delete": "SET NULL"
+            },
+            "mailutils_message_id": {
+                "references": "civicrm_mailutils_message.id",
+                "on_delete": "CASCADE"
+            }
+        }
+    },
+    "civicrm_mailutils_setting": {
+        "columns": {
+            "id": {
+                "type": "int unsigned",
+                "nullable": false,
+                "default": null,
+                "extra": "auto_increment",
+                "comment": "Unique MailutilsSetting ID"
+            },
+            "mail_setting_id": {
+                "type": "int unsigned",
+                "nullable": false,
+                "default": null,
+                "extra": "",
+                "comment": "FK to Mail Setting"
+            },
+            "mailutils_template_id": {
+                "type": "int unsigned",
+                "nullable": true,
+                "default": null,
+                "extra": "",
+                "comment": "Mailtuils Template for new messages"
+            },
+            "smtp_server": {
+                "type": "varchar(255)",
+                "nullable": true,
+                "default": null,
+                "extra": "",
+                "comment": "SMTP Server"
+            },
+            "smtp_port": {
+                "type": "int unsigned",
+                "nullable": true,
+                "default": null,
+                "extra": "",
+                "comment": "SMTP Port"
+            },
+            "smtp_username": {
+                "type": "varchar(255)",
+                "nullable": true,
+                "default": null,
+                "extra": "",
+                "comment": "SMTP Username"
+            },
+            "smtp_password": {
+                "type": "varchar(255)",
+                "nullable": true,
+                "default": null,
+                "extra": "",
+                "comment": "SMTP Password"
+            },
+            "support_case_category_id": {
+                "type": "int unsigned",
+                "nullable": true,
+                "default": null,
+                "extra": "",
+                "comment": "Support Case Category"
+            },
+            "from_email_address_id": {
+                "type": "int unsigned",
+                "nullable": false,
+                "default": null,
+                "extra": "",
+                "comment": "From Email Address"
+            },
+            "advanced_config": {
+                "type": "text",
+                "nullable": true,
+                "default": null,
+                "extra": "",
+                "comment": "Advanced Configuration Options as JSON"
+            }
+        },
+        "indexes": {
+            "FK_civicrm_mailutils_setting_mailutils_template_id": {
+                "columns": "mailutils_template_id",
+                "unique": false
+            },
+            "FK_civicrm_mailutils_setting_mail_setting_id": {
+                "columns": "mail_setting_id",
+                "unique": false
+            },
+            "PRIMARY": {
+                "columns": "id",
+                "unique": true
+            }
+        },
+        "foreign_keys": {
+            "mailutils_template_id": {
+                "references": "civicrm_mailutils_template.id",
+                "on_delete": "SET NULL"
+            },
+            "mail_setting_id": {
+                "references": "civicrm_mail_settings.id",
+                "on_delete": "CASCADE"
+            }
+        }
+    },
+    "civicrm_mailutils_template": {
+        "columns": {
+            "id": {
+                "type": "int unsigned",
+                "nullable": false,
+                "default": null,
+                "extra": "auto_increment",
+                "comment": "Unique MailutilsTemplate ID"
+            },
+            "name": {
+                "type": "varchar(255)",
+                "nullable": false,
+                "default": null,
+                "extra": "",
+                "comment": "Name"
+            },
+            "template_category_id": {
+                "type": "int unsigned",
+                "nullable": false,
+                "default": null,
+                "extra": "",
+                "comment": "Template Category"
+            },
+            "support_case_category_id": {
+                "type": "int unsigned",
+                "nullable": true,
+                "default": null,
+                "extra": "",
+                "comment": "Support Case Category"
+            },
+            "message": {
+                "type": "text",
+                "nullable": false,
+                "default": null,
+                "extra": "",
+                "comment": "Message"
+            }
+        },
+        "indexes": {
+            "PRIMARY": {
+                "columns": "id",
+                "unique": true
+            }
+        }
+    },
+    "civicrm_mailutils_thread": {
+        "columns": {
+            "id": {
+                "type": "int unsigned",
+                "nullable": false,
+                "default": null,
+                "extra": "auto_increment",
+                "comment": "Unique MailutilsThread ID"
+            }
+        },
+        "indexes": {
+            "PRIMARY": {
+                "columns": "id",
+                "unique": true
+            }
+        }
+    }
+}
