@@ -13,8 +13,6 @@ The extension is licensed under [AGPL-3.0](LICENSE.txt).
 * CiviCRM 6.21+ with CiviCase enabled
 * [at.greenpeace.casetools](https://github.com/greenpeace-cee/at.greenpeace.casetools)
 
-For older CiviCRM versions, use the `1.4` branch.
-
 Optional integrations:
 
 * [supportcase](https://github.com/greenpeace-cee/supportcase): files inbound
