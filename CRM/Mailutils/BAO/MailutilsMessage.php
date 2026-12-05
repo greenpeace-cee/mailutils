@@ -1,40 +1,25 @@
 <?php
-use CRM_Mailutils_ExtensionUtil as E;
+
+use Civi\Core\Event\PreEvent;
 use Civi\Mailutils\SubjectNormalizer;
 
-class CRM_Mailutils_BAO_MailutilsMessage extends CRM_Mailutils_DAO_MailutilsMessage {
+class CRM_Mailutils_BAO_MailutilsMessage extends CRM_Mailutils_DAO_MailutilsMessage implements \Civi\Core\HookInterface {
 
   /**
-   * Create a new MailutilsMessage based on array-data
+   * Derive the normalized subject and assign new messages to a thread
    *
-   * @param array $params key-value pairs
-   *
-   * @return CRM_Mailutils_DAO_MailutilsMessage|NULL
-   * @throws \CRM_Core_Exception
-   * @throws \Civi\API\Exception\UnauthorizedException
+   * @param \Civi\Core\Event\PreEvent $event
    */
-  public static function create($params) {
-    $className = 'CRM_Mailutils_DAO_MailutilsMessage';
-    $entityName = 'MailutilsMessage';
-    $hook = empty($params['id']) ? 'create' : 'edit';
-
-    if (empty($params['subject_normalized']) && !empty($params['subject'])) {
-      $params['subject_normalized'] = SubjectNormalizer::normalize(
-        $params['subject']
-      );
+  public static function self_hook_civicrm_pre(PreEvent $event): void {
+    if (!in_array($event->action, ['create', 'edit'])) {
+      return;
     }
-
-    if (empty($params['id']) && empty($params['mailutils_thread_id'])) {
-      $params['mailutils_thread_id'] = CRM_Mailutils_BAO_MailutilsThread::resolveThreadByMessage($params);
+    if (empty($event->params['subject_normalized']) && !empty($event->params['subject'])) {
+      $event->params['subject_normalized'] = SubjectNormalizer::normalize($event->params['subject']);
     }
-
-    CRM_Utils_Hook::pre($hook, $entityName, CRM_Utils_Array::value('id', $params), $params);
-    $instance = new $className();
-    $instance->copyValues($params);
-    $instance->save();
-    CRM_Utils_Hook::post($hook, $entityName, $instance->id, $instance);
-
-    return $instance;
+    if ($event->action === 'create' && empty($event->params['mailutils_thread_id'])) {
+      $event->params['mailutils_thread_id'] = CRM_Mailutils_BAO_MailutilsThread::resolveThreadByMessage($event->params);
+    }
   }
 
 }

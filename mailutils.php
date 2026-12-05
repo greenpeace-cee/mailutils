@@ -1,7 +1,6 @@
 <?php
 
 require_once 'mailutils.civix.php';
-use Civi\Api4;
 use CRM_Mailutils_ExtensionUtil as E;
 
 /**
@@ -65,27 +64,8 @@ function mailutils_civicrm_permission(&$permissions) {
   ];
 }
 
-function mailutils_civicrm_navigationMenu(&$menu) {
-  _mailutils_civix_insert_navigation_menu($menu, 'Mailings', array(
-    'label' => E::ts('Mailutils'),
-    'name' => 'Mailutils',
-    'permission' => 'access mailutils',
-    'operator' => 'OR',
-    'separator' => 2,
-  ));
-  _mailutils_civix_insert_navigation_menu($menu, 'Mailings/Mailutils', array(
-    'label' => E::ts('Templates'),
-    'name' => 'Mailutils_Templates',
-    'url' => 'civicrm/mailutils/template',
-    'permission' => 'access mailutils',
-    'operator' => 'OR',
-    'separator' => 0,
-  ));
-  _mailutils_civix_navigationMenu($menu);
-}
-
 /**
- * Implements hook_coreResourceList
+ * Implements hook_civicrm_coreResourceList().
  *
  * @link https://docs.civicrm.org/dev/en/latest/hooks/hook_civicrm_coreResourceList
  */
@@ -100,49 +80,60 @@ function mailutils_civicrm_coreResourceList(&$list, $region) {
  */
 function mailutils_civicrm_buildForm($form_name, &$form) {
   switch ($form_name) {
-    case 'CRM_Activity_Form_Activity': {
-      $form_values = $form->get('values');
-      $activity_id = $form_values['activity_id'];
+    case 'CRM_Activity_Form_Activity':
+      $activity_id = $form->get('values')['activity_id'] ?? NULL;
+      // no details element when adding, deleting or restoring activities
+      if (empty($activity_id) || !$form->elementExists('details')) {
+        return;
+      }
       $email_display = CRM_Mailutils_Utils_MessageRenderer::render($activity_id);
 
-      if (is_null($email_display)) return;
+      if (is_null($email_display)) {
+        return;
+      }
 
       $form->getElement('details')->setValue($email_display);
 
       break;
-    }
 
-    case 'CRM_Activity_Form_ActivityView': {
-      $activity_template_data = _mailutils_get_template_vars($form, 'values');
+    case 'CRM_Activity_Form_ActivityView':
+      $activity_template_data = $form->getTemplateVars('values');
       $activity_id = $activity_template_data['id'];
       $email_display = CRM_Mailutils_Utils_MessageRenderer::render($activity_id);
 
-      if (is_null($email_display)) return;
+      if (is_null($email_display)) {
+        return;
+      }
 
       $activity_template_data['details'] = $email_display;
       $form->assign('values', $activity_template_data);
 
       break;
-    }
 
-    case 'CRM_Case_Form_Activity': {
-      $form_values = $form->get('values');
-      $activity_id = $form_values['activity_id'];
+    case 'CRM_Case_Form_Activity':
+      $activity_id = $form->get('values')['activity_id'] ?? NULL;
+      // no details element when adding, deleting or restoring activities
+      if (empty($activity_id) || !$form->elementExists('details')) {
+        return;
+      }
       $email_display = CRM_Mailutils_Utils_MessageRenderer::render($activity_id);
 
-      if (is_null($email_display)) return;
+      if (is_null($email_display)) {
+        return;
+      }
 
       $form->getElement('details')->setValue($email_display);
 
       break;
-    }
 
-    case 'CRM_Case_Form_ActivityView': {
-      $activity_template_data = _mailutils_get_template_vars($form, 'report');
-      $activity_id = _mailutils_get_template_vars($form, 'activityID');
+    case 'CRM_Case_Form_ActivityView':
+      $activity_template_data = $form->getTemplateVars('report');
+      $activity_id = $form->getTemplateVars('activityID');
       $email_display = CRM_Mailutils_Utils_MessageRenderer::render($activity_id);
 
-      if (is_null($email_display)) return;
+      if (is_null($email_display)) {
+        return;
+      }
 
       foreach ($activity_template_data['fields'] as $index => $field) {
         if ($field['name'] === 'Details') {
@@ -155,26 +146,19 @@ function mailutils_civicrm_buildForm($form_name, &$form) {
       $form->assign('report', $activity_template_data);
 
       break;
-    }
 
-    case 'CRM_Fastactivity_Form_View': {
-      $activity_template_data = _mailutils_get_template_vars($form, 'activity');
+    case 'CRM_Fastactivity_Form_View':
+      $activity_template_data = $form->getTemplateVars('activity');
       $activity_id = $activity_template_data['activityId'];
       $email_display = CRM_Mailutils_Utils_MessageRenderer::render($activity_id);
 
-      if (is_null($email_display)) return;
+      if (is_null($email_display)) {
+        return;
+      }
 
       $activity_template_data['details'] = $email_display;
       $form->assign('activity', $activity_template_data);
 
       break;
-    }
   }
-}
-
-function _mailutils_get_template_vars(CRM_Core_Form $form, $name) {
-  if (method_exists($form, 'getTemplateVars')) {
-    return $form->getTemplateVars($name);
-  }
-  return $form->get_template_vars($name);
 }

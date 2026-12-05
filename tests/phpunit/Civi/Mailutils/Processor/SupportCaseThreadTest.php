@@ -3,13 +3,14 @@
 namespace Civi\Mailutils\Processor;
 
 use Civi\Api4;
+use Civi\Mailutils\Test\MailutilsTestCase;
 
 /**
  * Test thread to support case matching
  *
  * @group headless
  */
-class SupportCaseThreadTest extends CaseTestBase {
+class SupportCaseThreadTest extends MailutilsTestCase {
 
   private $contactId;
   private $caseId;
@@ -33,6 +34,7 @@ class SupportCaseThreadTest extends CaseTestBase {
     $this->caseId = Api4\CiviCase::create(FALSE)
       ->addValue('case_type_id:name', 'thread_test')
       ->addValue('contact_id', [$this->contactId])
+      ->addValue('creator_id', $this->contactId)
       ->addValue('status_id:name', 'Open')
       ->execute()
       ->first()['id'];
@@ -60,16 +62,15 @@ class SupportCaseThreadTest extends CaseTestBase {
   }
 
   private function getSupportCaseForThread() {
-    $method = new \ReflectionMethod(SupportCase::class, 'getSupportCaseForThread');
-    $method->setAccessible(TRUE);
-    return $method->invoke(NULL, $this->threadId);
+    return (new \ReflectionMethod(SupportCase::class, 'getSupportCaseForThread'))
+      ->invoke(NULL, $this->threadId);
   }
 
-  public function testMatchesCase() {
+  public function testMatchesCase(): void {
     $this->assertEquals($this->caseId, $this->getSupportCaseForThread());
   }
 
-  public function testIgnoresTrashedCase() {
+  public function testIgnoresTrashedCase(): void {
     Api4\CiviCase::update(FALSE)
       ->addWhere('id', '=', $this->caseId)
       ->addValue('is_deleted', TRUE)
@@ -78,7 +79,7 @@ class SupportCaseThreadTest extends CaseTestBase {
     $this->assertEmpty($this->getSupportCaseForThread());
   }
 
-  public function testIgnoresCaseWithTrashedClient() {
+  public function testIgnoresCaseWithTrashedClient(): void {
     Api4\Contact::delete(FALSE)
       ->addWhere('id', '=', $this->contactId)
       ->execute();

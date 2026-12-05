@@ -53,7 +53,7 @@ class Message {
       foreach ($parties as $party) {
         MailutilsMessageParty::create(TRUE)
           ->addValue('party_type_id:name', $partyType)
-          ->addValue('name', StringHelper::isValidUTF8Format($party->name) ? $party->name : null)
+          ->addValue('name', StringHelper::isValidUTF8Format($party->name) ? $party->name : NULL)
           ->addValue('email', $party->email)
           ->addValue('mailutils_message_id', $message['id'])
           ->addValue('contact_id', $this->getPartyContactId($partyType, $party->email))
@@ -89,7 +89,7 @@ class Message {
       ->execute()
       ->first();
     if (empty($activityContact['contact_id'])) {
-      throw new \Exception("Unable to determine party contact ID: partyType={$partyType}, activityId={$activityId}, email={$email}");
+      throw new \Exception("Unable to determine party contact ID: partyType={$partyType}, activityId={$this->activityId}, email={$email}");
     }
     return $activityContact['contact_id'];
   }

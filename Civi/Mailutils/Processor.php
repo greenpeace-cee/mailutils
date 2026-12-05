@@ -15,9 +15,10 @@ class Processor {
   public function __construct(\ezcMail $mail, int $activityId, int $mailSettingId) {
     $this->mail = $mail;
     $this->activityId = $activityId;
-    $this->mailSettings = civicrm_api3('MailSettings', 'getsingle', [
-      'id' => $mailSettingId,
-    ]);
+    $this->mailSettings = Api4\MailSettings::get(FALSE)
+      ->addWhere('id', '=', $mailSettingId)
+      ->execute()
+      ->single();
 
     $mailutilsSettings = Api4\MailutilsSetting::get(FALSE)
       ->addWhere('mail_setting_id', '=', $mailSettingId)
@@ -40,7 +41,9 @@ class Processor {
       $caseId = $case->process();
     }
 
-    if (empty($this->mailSettings['advanced_config'])) return;
+    if (empty($this->mailSettings['advanced_config'])) {
+      return;
+    }
 
     // --- Process advanced configuration ------------------------------------------------------- //
 
@@ -79,9 +82,11 @@ class Processor {
       if ($cases->count() === 1) {
         $case = $cases->first();
 
-        Api4\CaseActivity::create(FALSE)
-          ->addValue('case_id', $case['id'])
-          ->addValue('activity_id', $this->activityId)
+        // the activity may already be filed on the case, e.g. by core for
+        // subjects containing "[case #<id>]"
+        Api4\CaseActivity::save(FALSE)
+          ->addRecord(['case_id' => $case['id'], 'activity_id' => $this->activityId])
+          ->setMatch(['case_id', 'activity_id'])
           ->execute();
 
         Api4\Activity::update(FALSE)
@@ -102,7 +107,8 @@ class Processor {
         'async' => TRUE,
       ]);
       \Civi::log()->debug("Executed mailutils post-processor SQL Task $taskId: " . json_encode($result));
-    } catch (\CiviCRM_API3_Exception $ex) {
+    }
+    catch (\CRM_Core_Exception $ex) {
       $errMsg = $ex->getMessage();
       \Civi::log()->error("Error executing post-processor SQL Task $taskId: $errMsg");
     }
@@ -110,7 +116,7 @@ class Processor {
 
   private static function extractEmailAddresses($string) {
     $matches = [];
-    preg_match_all('/[a-z0-9_\-\.]+@[a-z0-9_\-\.]+\.[a-z0-9]+/', strtolower($string), $matches);
+    preg_match_all('/[a-z0-9_\-\.]+@[a-z0-9_\-\.]+\.[a-z0-9]+/', strtolower($string ?? ''), $matches);
 
     return $matches[0];
   }

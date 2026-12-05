@@ -17,8 +17,11 @@ class DeletePermanently extends BasicBatchAction {
    */
   protected $folder;
 
-  public function __construct($entityName, $actionName) {
-    parent::__construct($entityName, $actionName, '*');
+  /**
+   * Fields passed to doTask()
+   */
+  protected function getSelect() {
+    return ['id', 'message_id', 'subject', 'mail_setting_id'];
   }
 
   /**

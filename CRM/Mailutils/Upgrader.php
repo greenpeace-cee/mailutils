@@ -1,7 +1,6 @@
 <?php
 
 use Civi\Mailutils\Upgrade\MailutilsTemplateUpgrade;
-use CRM_Mailutils_ExtensionUtil as E;
 
 /**
  * Collection of upgrade steps.

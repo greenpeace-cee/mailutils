@@ -11,7 +11,9 @@ class CRM_Mailutils_Utils_MessageRenderer {
       ->execute()
       ->first();
 
-    if (is_null($email)) return NULL;
+    if (is_null($email)) {
+      return NULL;
+    }
 
     $smarty = CRM_Core_Smarty::singleton();
 
@@ -20,7 +22,7 @@ class CRM_Mailutils_Utils_MessageRenderer {
       'to'      => htmlentities($email['to']),
       'cc'      => htmlentities(implode(', ', $email['cc'])),
       'bcc'     => htmlentities(implode(', ', $email['bcc'])),
-      'subject' => htmlentities($email['subject']),
+      'subject' => htmlentities($email['subject'] ?? ''),
       'date'    => htmlentities($email['date']),
       'body'    => nl2br(trim($email['body'])),
     ]);

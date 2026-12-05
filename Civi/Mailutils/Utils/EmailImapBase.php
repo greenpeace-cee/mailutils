@@ -9,14 +9,18 @@ use ezcMailParser;
 abstract class EmailImapBase {
 
   /**
-   * The connection instances
+   * Instances per mail account
+   *
+   * @var \Civi\Mailutils\Utils\EmailImap[]
    */
   protected static $instances = [];
 
   /**
-   * @var \CRM_Mailing_MailStore
+   * IMAP transport of the mail account
+   *
+   * @var \ezcMailImapTransport
    */
-  protected $connection;
+  protected $transport;
 
   protected $mailutilsSetting;
   protected $mailSetting;
@@ -65,8 +69,12 @@ abstract class EmailImapBase {
       throw new \Exception("Cannot get MailSettings by 'mail_setting_id'");
     }
 
-    $this->connection = \CRM_Mailing_MailStore::getStore($this->mailSetting['name']);
-    $this->availableFolders = $this->connection->_transport->listMailboxes();
+    // Use core's mail store to connect, so authentication (incl. OAuth via
+    // hook_civicrm_alterMailStore) works the same as for inbound processing.
+    // Core does not expose the store's transport.
+    $store = \CRM_Mailing_MailStore::getStore($this->mailSetting['name']);
+    $this->transport = \Closure::bind(fn() => $this->_transport, $store, \CRM_Mailing_MailStore::class)();
+    $this->availableFolders = $this->transport->listMailboxes();
     $this->setCurrentFolder(EmailImapBase::DEFAULT_FOLDER);
   }
 
@@ -85,7 +93,7 @@ abstract class EmailImapBase {
    */
   public function getAllEmailsFromCurrentFolder(): array {
     $preparedEmails = [];
-    $rawEmails = $this->connection->_transport->fetchAll();
+    $rawEmails = $this->transport->fetchAll();
     $parser = new ezcMailParser();
     $emails = $parser->parseMail($rawEmails);
 
@@ -103,9 +111,9 @@ abstract class EmailImapBase {
    * @return array
    */
   public function getCountEmailsAndSizeFromCurrentFolder() {
-    $countEmails = null;
-    $sizeEmails = null;
-    $this->connection->_transport->status($countEmails, $sizeEmails);
+    $countEmails = NULL;
+    $sizeEmails = NULL;
+    $this->transport->status($countEmails, $sizeEmails);
 
     return [
       'countEmails' => $countEmails,
@@ -121,7 +129,7 @@ abstract class EmailImapBase {
     if (!in_array($folderName, $this->getAvailableFolders())) {
       throw new \Exception("The folder doesn't exist");
     }
-    $this->connection->_transport->selectMailbox($folderName);
+    $this->transport->selectMailbox($folderName);
     $this->selectedFolder = $folderName;
   }
 
@@ -134,7 +142,7 @@ abstract class EmailImapBase {
    * @return int
    */
   protected function findEmailIdByMessageId($messageId) {
-    $rawEmails = $this->connection->_transport->searchMailbox( 'HEADER Message-ID "' . $messageId . '"' );
+    $rawEmails = $this->transport->searchMailbox('HEADER Message-ID "' . $messageId . '"');
     $emailIds = $rawEmails->getMessageNumbers();
 
     if (empty($emailIds) || !is_array($emailIds)) {
@@ -168,7 +176,7 @@ abstract class EmailImapBase {
    * @throws \ezcBaseFileNotFoundException
    */
   protected function doubleCheckEmailId($messageId, $emailId) {
-    $rawEmails = $this->connection->_transport->fetchByMessageNr($emailId);
+    $rawEmails = $this->transport->fetchByMessageNr($emailId);
     $parser = new ezcMailParser();
     $emails = $parser->parseMail($rawEmails);
 
@@ -179,7 +187,10 @@ abstract class EmailImapBase {
     }
   }
 
-  protected function __clone() {}
-  protected function __wakeup(){}
+  private function __clone() {}
+
+  public function __wakeup() {
+    throw new \Exception('Cannot unserialize ' . static::class);
+  }
 
 }
